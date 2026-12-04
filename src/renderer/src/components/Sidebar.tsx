@@ -15,6 +15,7 @@ import type { LibraryEntry, MidiFolderInfo } from '../../../shared/types'
 import type { DifficultyStars } from '../../../shared/difficulty'
 import { formatTime } from '../lib/format'
 import { lastPlayedAt, readPlayHistory, type PlayHistory } from '../lib/play-history'
+import { useAppInfo } from '../hooks/useAppInfo'
 import { StarRating } from './StarRating'
 
 interface SidebarProps {
@@ -127,6 +128,7 @@ export function Sidebar({
   const [prefs, setPrefs] = useState<LibraryPrefs>(readLibraryPrefs)
   const [playHistory] = useState<PlayHistory>(readPlayHistory)
   const searchRef = useRef<HTMLInputElement | null>(null)
+  const appInfo = useAppInfo()
 
   useEffect(() => {
     try {
@@ -540,6 +542,11 @@ export function Sidebar({
         <div className="sidebar-foot">
           <span className="sidebar-foot__dot" />
           Local-first · your audio stays here
+          {appInfo ? (
+            <span className="sidebar-foot__version" title={`${appInfo.name} ${appInfo.version}`}>
+              v{appInfo.version}
+            </span>
+          ) : null}
         </div>
       </div>
     </aside>

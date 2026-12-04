@@ -39,6 +39,11 @@ export interface MidiFolderInfo {
   count: number
 }
 
+export interface AppInfo {
+  name: string
+  version: string
+}
+
 export interface LibrarySyncResult {
   entries: LibraryEntry[]
   folder: MidiFolderInfo
@@ -56,6 +61,9 @@ export interface DemoManifestEntry {
 }
 
 export interface GuitarCoachApi {
+  app: {
+    info: () => Promise<AppInfo>
+  }
   library: {
     list: () => Promise<LibraryEntry[]>
     read: (id: string) => Promise<Uint8Array>

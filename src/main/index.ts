@@ -688,6 +688,11 @@ async function importMidiFile(filePath: string): Promise<LibraryEntry> {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('app:info', (): { name: string; version: string } => ({
+    name: app.getName(),
+    version: app.getVersion()
+  }))
+
   ipcMain.handle('library:list', async (): Promise<LibraryEntry[]> => {
     const store = await readStore()
     store.imports = store.imports.filter((entry) =>
@@ -864,6 +869,11 @@ if (!hasSingleInstanceLock) {
 
   app.whenReady().then(async () => {
     app.setName('Fretline')
+    app.setAboutPanelOptions({
+      applicationName: 'Fretline',
+      applicationVersion: app.getVersion(),
+      copyright: 'Copyright © 2026 Fretline'
+    })
     await ensureUserDirs()
 
     protocol.handle('fretline', (request) => {

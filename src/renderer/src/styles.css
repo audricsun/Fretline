@@ -981,6 +981,14 @@ input:focus-visible,
   box-shadow: 0 0 6px rgba(156, 175, 146, 0.55);
 }
 
+.sidebar-foot__version {
+  padding-left: 8px;
+  border-left: 1px solid rgba(127, 112, 93, 0.35);
+  color: #756654;
+  letter-spacing: 0.08em;
+  user-select: text;
+}
+
 /* =============================================================
    Workspace + header
    ============================================================= */

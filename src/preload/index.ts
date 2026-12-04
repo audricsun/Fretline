@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { GuitarCoachApi } from '../shared/types'
 
 const api: GuitarCoachApi = {
+  app: {
+    info: () => ipcRenderer.invoke('app:info')
+  },
   library: {
     list: () => ipcRenderer.invoke('library:list'),
     read: (id: string) => ipcRenderer.invoke('library:read', id),

@@ -111,6 +111,34 @@ Regenerate the built-in demo MIDIs:
 pnpm demos
 ```
 
+## Releasing
+
+Releases are cut from tags. Bump `version` in `package.json` so it matches the
+tag, then push both:
+
+```bash
+git tag -a v1.0.4 -m "Fretline v1.0.4" -m "What changed in this release."
+git push origin main v1.0.4
+```
+
+`.gitlab-ci.yml` builds and signs the macOS app on a tag pipeline and publishes
+a GitLab Release with the `.dmg` and `.zip`. The build fails if the tag and
+`package.json` version disagree.
+
+The build job needs an Apple runner:
+
+- **GitLab.com hosted:** `saas-macos-medium-m1` (Premium/Ultimate or the open
+  source program), image `macos-26-xcode-26`.
+- **Self-hosted Mac:** register a runner tagged `macos`, change `tags` in
+  `.gitlab-ci.yml`, and remove the `image` key.
+
+To mirror the GitHub repository to GitLab:
+
+```bash
+git remote add gitlab git@gitlab.com:<namespace>/Fretline.git
+git push gitlab main --tags
+```
+
 ## Microphone permission
 
 The first time you press **Auto Follow** in the transport, macOS asks for microphone access. If

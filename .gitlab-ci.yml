@@ -1,0 +1,134 @@
+# GitLab CI for Fretline.
+#
+# A tag pipeline (for example v1.0.4) builds and ad-hoc signs the macOS app and
+# publishes a GitLab Release with the .dmg and .zip attached.
+#
+# The build needs an Apple runner:
+#   - GitLab.com hosted runners: tag `saas-macos-medium-m1` (Premium/Ultimate,
+#     or the open source program), image `macos-26-xcode-26`.
+#   - Self-hosted Mac: register a runner tagged `macos`, change `tags` below and
+#     remove the `image` key.
+
+stages:
+  - build
+  - release
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+variables:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "10.33.2"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  # Full clone so the annotated tag message is available for release notes.
+  GIT_DEPTH: "0"
+
+.macos:
+  tags:
+    - saas-macos-medium-m1
+  image: macos-26-xcode-26
+  before_script:
+    - |
+      if ! command -v node >/dev/null 2>&1; then
+        export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+        if [ -s "$NVM_DIR/nvm.sh" ]; then
+          . "$NVM_DIR/nvm.sh"
+        elif [ -s "$(brew --prefix nvm 2>/dev/null)/nvm.sh" ]; then
+          . "$(brew --prefix nvm)/nvm.sh"
+        fi
+        nvm install "$NODE_VERSION"
+        nvm use "$NODE_VERSION"
+      fi
+      node --version
+    - |
+      if ! command -v pnpm >/dev/null 2>&1; then
+        if command -v corepack >/dev/null 2>&1; then
+          corepack enable
+          corepack prepare "pnpm@$PNPM_VERSION" --activate
+        else
+          npm install -g "pnpm@$PNPM_VERSION"
+        fi
+      fi
+      pnpm --version
+    - pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
+    - pnpm install --frozen-lockfile
+
+build_macos:
+  extends: .macos
+  stage: build
+  interruptible: true
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - VERSION="$(node -p "require('./package.json').version")"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ] && [ "v$VERSION" != "$CI_COMMIT_TAG" ]; then
+        echo "Tag $CI_COMMIT_TAG does not match package.json v$VERSION"
+        exit 1
+      fi
+    - make dmg
+    - |
+      DMG_NAME="$(basename "$(ls -1 dist/*.dmg | head -n1)")"
+      ZIP_NAME="$(basename "$(ls -1 dist/*.zip | head -n1)")"
+      printf 'DMG_NAME=%s\nZIP_NAME=%s\nVERSION=%s\n' "$DMG_NAME" "$ZIP_NAME" "$VERSION" > build.env
+      cat build.env
+    - |
+      {
+        echo "### What's new"
+        echo
+        git tag -l --format='%(contents)' "$CI_COMMIT_TAG" 2>/dev/null | tail -n +2 \
+          || true
+        echo
+        echo "### Install"
+        echo
+        echo "1. Open the .dmg and drag **Fretline** to **Applications**."
+        echo "2. The build is ad-hoc signed but not notarized. On first launch macOS may"
+        echo "   say the app is damaged or from an unidentified developer. Right-click"
+        echo "   **Fretline** -> **Open**, or run:"
+        echo
+        echo '   ```bash'
+        echo '   xattr -dr com.apple.quarantine /Applications/Fretline.app'
+        echo '   ```'
+        echo
+        echo "Apple Silicon (arm64), macOS 12 or newer."
+      } > release.md
+      cat release.md
+  artifacts:
+    name: "Fretline-$CI_COMMIT_REF_NAME"
+    expire_in: never
+    paths:
+      - dist/*.dmg
+      - dist/*.zip
+      - release.md
+    reports:
+      dotenv: build.env
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs:
+    - job: build_macos
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - echo "Publishing $CI_COMMIT_TAG"
+  release:
+    tag_name: "$CI_COMMIT_TAG"
+    name: "Fretline $CI_COMMIT_TAG"
+    description: "./release.md"
+    assets:
+      links:
+        - name: "Fretline $CI_COMMIT_TAG — macOS (dmg)"
+          url: "$CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_TAG/raw/dist/$DMG_NAME?job=build_macos"
+        - name: "Fretline $CI_COMMIT_TAG — macOS (zip)"
+          url: "$CI_PROJECT_URL/-/jobs/artifacts/$CI_COMMIT_TAG/raw/dist/$ZIP_NAME?job=build_macos"

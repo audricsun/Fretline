@@ -117,32 +117,16 @@ Tags drive the release. Bump `version` in `package.json` so it matches the
 tag, then push both:
 
 ```bash
-git tag -a v1.0.4 -m "Fretline v1.0.4" -m "What changed in this release."
-git push origin main v1.0.4
+git tag -a v1.0.5 -m "Fretline v1.0.5" -m "What changed in this release."
+git push origin main v1.0.5
 ```
 
-The same tag can be published from either mirror:
+`.github/workflows/release.yml` builds and ad-hoc signs the app on a macOS
+runner and creates a GitHub Release with the `.dmg` and `.zip` attached. The
+build fails if the tag and `package.json` version disagree.
 
-- **GitHub:** `.github/workflows/release.yml` builds and ad-hoc signs the app
-  on a macOS runner and creates a GitHub Release with the `.dmg` and `.zip`.
-- **GitLab:** `.gitlab-ci.yml` builds and signs the app on a tag pipeline and
-  creates a GitLab Release with the same files.
-
-Both pipelines fail if the tag and `package.json` version disagree.
-
-The GitLab pipeline needs an Apple runner:
-
-- **GitLab.com hosted:** `saas-macos-medium-m1` (Premium/Ultimate or the open
-  source program), image `macos-26-xcode-26`.
-- **Self-hosted Mac:** register a runner tagged `macos`, change `tags` in
-  `.gitlab-ci.yml`, and remove the `image` key.
-
-To mirror the GitHub repository to GitLab:
-
-```bash
-git remote add gitlab git@gitlab.com:<namespace>/Fretline.git
-git push gitlab main --tags
-```
+Running the workflow manually from the Actions tab builds the same artifacts
+without creating a release.
 
 ## Microphone permission
 

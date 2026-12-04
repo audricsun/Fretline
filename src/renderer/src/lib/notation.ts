@@ -62,6 +62,8 @@ export interface EventGeometry {
   tabX: number
   staffYs: number[]
   tabYs: number[]
+  staffTop: number
+  tabTop: number
   yTop: number
   yBottom: number
   measureIndex: number
@@ -345,6 +347,8 @@ export function renderScore(container: HTMLDivElement, score: Score, options: Re
           tabX,
           staffYs,
           tabYs,
+          staffTop,
+          tabTop,
           yTop: Math.min(staffTop, ...staffYs) - 18,
           yBottom: Math.max(tabBottom, ...tabYs) + 10,
           measureIndex: measure.index,

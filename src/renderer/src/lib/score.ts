@@ -12,6 +12,19 @@ import {
 } from './fingering'
 import { identifyChord, makeKeyInfo, spellPitch, type ChordInfo, type KeyInfo } from './theory'
 
+/** A chord voicing authored in a Guitar Pro file. */
+export interface AuthoredChordVoicing {
+  name: string
+  /** First fret shown on the authored chord diagram. */
+  firstFret: number
+  /** Fret per string, highest string first. -1 means the string is muted. */
+  strings: number[]
+  /** Frets where a barre is held. */
+  barreFrets: number[]
+  /** Whether the file asks for the chord name to be shown. */
+  showName: boolean
+}
+
 export interface ScoreEvent {
   id: string
   index: number
@@ -27,6 +40,10 @@ export interface ScoreEvent {
   noteNames: string[]
   chord: ChordInfo | null
   chordShape: string
+  /** Authored Guitar Pro chord voicing active at this event, when one exists. */
+  authoredChord?: AuthoredChordVoicing | null
+  /** Fret position of the authored voicing (0 when the chord is in open position). */
+  positionFret?: number
   measureIndex: number
   measureOffsetTicks: number
   velocity: number
@@ -414,6 +431,7 @@ interface GpGroup {
   tick: number
   durationTicks: number
   notes: Map<string, GpNote>
+  authoredChord?: AuthoredChordVoicing | null
 }
 
 function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
@@ -475,6 +493,10 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
   const sameMode = !targetKeyInfo || targetKeyInfo.scale === sourceKey.scale
   const preferHigher = targetKeyInfo?.scale !== 'minor'
   const transposing = Boolean(targetKeyInfo) || octaveShift !== 0 || useUkulele
+  // Authored string/fret positions and chord diagrams only match the source key,
+  // octave and instrument. Once an arrangement is re-fingered they would be wrong.
+  const preserveAuthored = !transposing
+  const hasAuthoredChords = preserveAuthored && (staff.chords?.size ?? 0) > 0
 
   const transformPitch = (midi: number): number => {
     if (!transposing) return midi
@@ -519,6 +541,7 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
   const groups = new Map<number, GpGroup>()
   const tieOpen = new Map<string, GpGroup>()
   let rawNoteCount = 0
+  let activeChord: AuthoredChordVoicing | null = null
 
   for (let barIndex = 0; barIndex < staff.bars.length; barIndex++) {
     const bar = staff.bars[barIndex]
@@ -527,9 +550,20 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
     for (let voiceIndex = 0; voiceIndex < bar.voices.length; voiceIndex++) {
       const voice = bar.voices[voiceIndex]
       for (const beat of voice.beats) {
+        if (preserveAuthored && beat.chord) {
+          const chord = beat.chord
+          activeChord = {
+            name: chord.name?.trim() ?? '',
+            firstFret: Number.isFinite(chord.firstFret) ? chord.firstFret : 0,
+            strings: Array.isArray(chord.strings) ? [...chord.strings] : [],
+            barreFrets: Array.isArray(chord.barreFrets) ? [...chord.barreFrets] : [],
+            showName: chord.showName !== false
+          }
+        }
+
         if (beat.notes.length === 0) continue
         // Grace notes do not occupy a rhythmic slot in the playback timeline.
-        if (beat.graceType && beat.graceType !== 0) continue
+        if (beat.graceType) continue
 
         const tick = masterBar.start + beat.playbackStart
         const duration = Math.max(1, beat.playbackDuration)
@@ -568,6 +602,7 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
             group = { tick, durationTicks: duration, notes: new Map() }
             groups.set(tick, group)
           }
+          if (!group.authoredChord && activeChord) group.authoredChord = activeChord
           group.durationTicks = Math.max(group.durationTicks, duration)
           for (const note of fresh) {
             group.notes.set(`${note.position.stringIndex}:${note.position.fret}:${note.midi}`, note)
@@ -631,6 +666,13 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
       available
     )
     const chord = identifyChord(pitches, key)
+    const authoredChord = group.authoredChord ?? null
+    // Authored chord diagrams carry their own position. Files without chord
+    // diagrams get a per-measure position inferred after the events are grouped.
+    let positionFret = 0
+    if (preserveAuthored && authoredChord && authoredChord.firstFret > 1) {
+      positionFret = authoredChord.firstFret
+    }
     events.push({
       id: `e${events.length}`,
       index: events.length,
@@ -645,6 +687,8 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
       noteNames: pitches.map((pitch) => spellPitch(pitch, key).name),
       chord,
       chordShape: formatChordShape(positions, stringCount),
+      authoredChord,
+      positionFret,
       measureIndex,
       measureOffsetTicks: group.tick - measure.startTick,
       velocity: Math.max(...played.map((note) => note.velocity)),
@@ -659,6 +703,22 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
 
   for (const event of events) {
     measures[event.measureIndex]?.events.push(event)
+  }
+
+  // Without authored chord diagrams, infer one hand position per measure. Open
+  // strings are ambiguous (they can ring from any position), so they stay at 0.
+  if (preserveAuthored && !hasAuthoredChords) {
+    for (const measure of measures) {
+      if (measure.events.length === 0) continue
+      const frets = measure.events.flatMap((event) =>
+        event.positions.map((position) => position.fret)
+      )
+      const hasOpenString = frets.some((fret) => fret === 0)
+      const fretted = frets.filter((fret) => fret > 0)
+      const minFret = fretted.length ? Math.min(...fretted) : 0
+      const positionFret = !hasOpenString && minFret > 2 ? minFret : 0
+      for (const event of measure.events) event.positionFret = positionFret
+    }
   }
 
   const duration = Math.max(...measures.map((measure) => measure.endTime), 0)
@@ -912,6 +972,8 @@ export function lineScore(score: Score): Score {
       noteNames: [spellPitch(midi, score.key).name],
       chord: null,
       chordShape: '',
+      authoredChord: null,
+      positionFret: 0,
       dropped: []
     })
   }

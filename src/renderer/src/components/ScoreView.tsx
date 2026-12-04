@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { LoaderCircle, MoveRight, Settings2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Guitar, LoaderCircle, MoveRight, Settings2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import type { LibraryEntry } from '../../../shared/types'
 import type { Score, ScoreEvent } from '../lib/score'
 import { renderScore, type ScoreLayout } from '../lib/notation'
 import { midiNoteLabel } from '../lib/theory'
 import type { LoopRange } from '../lib/audio'
+import { ChordDiagram } from './ChordDiagram'
 
 interface ScoreViewProps {
   entry: LibraryEntry | null
@@ -22,6 +23,14 @@ interface ScoreViewProps {
   onTabTextScaleChange: (scale: number) => void
   onSeek: (seconds: number) => void
   onLoopMeasure: (measureIndex: number, startNewRound?: boolean) => void
+}
+
+interface AuthoredChordEntry {
+  key: string
+  name: string
+  firstFret: number
+  strings: number[]
+  barreFrets: number[]
 }
 
 function findCurrentEvent(score: Score, playhead: number): ScoreEvent | null {
@@ -54,9 +63,11 @@ export function ScoreView({
   const stageRef = useRef<HTMLDivElement | null>(null)
   const notationRef = useRef<HTMLDivElement | null>(null)
   const settingsRef = useRef<HTMLDivElement | null>(null)
+  const chordsRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [layout, setLayout] = useState<ScoreLayout | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [chordsOpen, setChordsOpen] = useState(false)
   const [tabDraft, setTabDraft] = useState(tabTextScale)
   const shiftRoundRef = useRef(true)
   const renderWidth = width > 0 ? Math.round(width / zoom) : 0
@@ -107,6 +118,26 @@ export function ScoreView({
       document.removeEventListener('keydown', handleKey)
     }
   }, [closeSettings, settingsOpen])
+
+  useEffect(() => {
+    if (!chordsOpen) return
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (!chordsRef.current?.contains(event.target as Node)) setChordsOpen(false)
+    }
+    const handleKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setChordsOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [chordsOpen])
+
+  useEffect(() => {
+    setChordsOpen(false)
+  }, [score])
 
   const targetEvent = listenMode ? score?.events[practiceIndex] ?? null : null
   const currentEvent = useMemo(() => {
@@ -236,6 +267,82 @@ export function ScoreView({
     )
   }, [layout, loopRange])
 
+  const annotations = useMemo(() => {
+    if (!score || !layout || score.sourceFormat !== 'guitarPro') return []
+    const result: Array<{
+      key: string
+      kind: 'chord' | 'position'
+      x: number
+      y: number
+      text: string
+    }> = []
+    let system = -1
+    let lastChord: string | null = null
+    let lastPosition = 0
+
+    for (const event of score.events) {
+      const geometry = layout.events[event.id]
+      if (!geometry) continue
+
+      const systemIndex = layout.measures[event.measureIndex]?.systemIndex ?? 0
+      if (systemIndex !== system) {
+        // Repeat the active chord and position at the start of each system.
+        system = systemIndex
+        lastChord = null
+        lastPosition = 0
+      }
+
+      const chord = event.authoredChord
+      const name = chord && chord.showName ? chord.name.trim() : ''
+      if (name && name !== lastChord) {
+        result.push({
+          key: `chord-${event.id}`,
+          kind: 'chord',
+          x: geometry.x,
+          y: geometry.staffTop - 30,
+          text: name
+        })
+        lastChord = name
+      }
+
+      if (event.positionFret && event.positionFret > 1 && event.positionFret !== lastPosition) {
+        result.push({
+          key: `position-${event.id}`,
+          kind: 'position',
+          x: geometry.tabX,
+          y: geometry.tabTop - 9,
+          text: `${event.positionFret}fr`
+        })
+      }
+      if (event.positionFret !== undefined) {
+        lastPosition = event.positionFret
+      }
+    }
+
+    return result
+  }, [score, layout])
+
+  const authoredChords = useMemo(() => {
+    if (!score || score.sourceFormat !== 'guitarPro') return []
+    const seen = new Set<string>()
+    const chords: AuthoredChordEntry[] = []
+    for (const event of score.events) {
+      const chord = event.authoredChord
+      if (!chord || !chord.name.trim() || chord.strings.length === 0) continue
+      const key = `${chord.name}|${chord.firstFret}|${chord.strings.join(',')}|${chord.barreFrets.join(',')}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      chords.push({
+        key,
+        name: chord.name.trim(),
+        firstFret: chord.firstFret,
+        strings: chord.strings,
+        barreFrets: chord.barreFrets
+      })
+    }
+    return chords
+  }, [score])
+
   const keyLabel = score?.key.label ?? entry?.key ?? '—'
   const bpm = score?.bpm ?? entry?.bpm
   const tuningLabel = score?.tuning
@@ -358,6 +465,17 @@ export function ScoreView({
                     </text>
                   ))}
 
+                  {annotations.map((annotation) => (
+                    <text
+                      key={annotation.key}
+                      className={`score-annotation score-annotation--${annotation.kind}`}
+                      x={annotation.x}
+                      y={annotation.y}
+                    >
+                      {annotation.text}
+                    </text>
+                  ))}
+
                   {activeGeometry ? (
                     <g className={listenMode ? 'event-marker event-marker--target' : 'event-marker'}>
                       <rect
@@ -427,6 +545,62 @@ export function ScoreView({
               <MoveRight size={12} /> Click to jump · Shift-click measures to build a loop
             </span>
             <div className="sheet-footer__right">
+              {authoredChords.length > 0 ? (
+                <div className="score-chords" ref={chordsRef}>
+                  <button
+                    type="button"
+                    className={`zoom-button chords-toggle ${chordsOpen ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setChordsOpen((open) => !open)
+                      if (settingsOpen) closeSettings()
+                    }}
+                    title={`Chords used in this arrangement (${authoredChords.length})`}
+                    aria-label={`Chords used (${authoredChords.length})`}
+                    aria-haspopup="dialog"
+                    aria-expanded={chordsOpen}
+                  >
+                    <Guitar size={12} />
+                    <span className="chords-toggle__count">{authoredChords.length}</span>
+                  </button>
+                  {chordsOpen ? (
+                    <div
+                      className="settings-popover chords-popover"
+                      role="dialog"
+                      aria-label="Chords used in this arrangement"
+                    >
+                      <div className="settings-popover__head">
+                        <span>Chords used · {authoredChords.length}</span>
+                        <button
+                          type="button"
+                          className="settings-close"
+                          onClick={() => setChordsOpen(false)}
+                          aria-label="Close chords"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                      <div className="chords-grid">
+                        {authoredChords.map((chord) => (
+                          <figure className="chord-card" key={chord.key}>
+                            <ChordDiagram
+                              size="sm"
+                              strings={chord.strings}
+                              stringCount={score?.stringCount ?? 6}
+                              baseFret={chord.firstFret}
+                              barreFrets={chord.barreFrets}
+                              label={chord.name}
+                            />
+                            <figcaption>
+                              <strong>{chord.name}</strong>
+                              {chord.firstFret > 1 ? <span>{chord.firstFret}fr</span> : null}
+                            </figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="zoom-control" role="group" aria-label="Score size">
                 <button
                   type="button"
@@ -454,7 +628,13 @@ export function ScoreView({
                 <button
                   type="button"
                   className={`zoom-button settings-toggle ${settingsOpen ? 'is-active' : ''}`}
-                  onClick={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
+                  onClick={() => {
+                    if (settingsOpen) closeSettings()
+                    else {
+                      setSettingsOpen(true)
+                      setChordsOpen(false)
+                    }
+                  }}
                   title="Score text settings"
                   aria-label="Score text settings"
                   aria-expanded={settingsOpen}

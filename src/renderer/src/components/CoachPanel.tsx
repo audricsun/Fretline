@@ -2,16 +2,11 @@ import { Sparkles } from 'lucide-react'
 import type { LibraryEntry } from '../../../shared/types'
 import type { Score } from '../lib/score'
 import { formatTime } from '../lib/format'
+import { StarRating } from './StarRating'
 
 interface CoachPanelProps {
   entry: LibraryEntry | null
   score: Score | null
-}
-
-function difficultyBars(difficulty?: string): number {
-  if (difficulty === 'Advanced') return 3
-  if (difficulty === 'Intermediate') return 2
-  return 1
 }
 
 export function CoachPanel({ entry, score }: CoachPanelProps): React.JSX.Element {
@@ -31,14 +26,9 @@ export function CoachPanel({ entry, score }: CoachPanelProps): React.JSX.Element
         <div className="about-stats">
           <div>
             <span className="mini-label">Level</span>
-            <span className="difficulty">
-              {Array.from({ length: 3 }, (_, index) => (
-                <i
-                  key={index}
-                  className={index < difficultyBars(entry?.difficulty) ? 'is-on' : ''}
-                />
-              ))}
-              {entry?.difficulty ?? '—'}
+            <span className="level-rating">
+              <StarRating stars={entry?.difficultyStars} size={10} />
+              <span>{entry?.difficultyStars ? `${entry.difficultyStars}/5` : '—'}</span>
             </span>
           </div>
           <div>
@@ -55,7 +45,7 @@ export function CoachPanel({ entry, score }: CoachPanelProps): React.JSX.Element
           </div>
         </div>
         <p className="sample-credit">
-          Recorded instruments: Salamander Grand Piano &amp; acoustic guitar samples ·{' '}
+          Recorded instruments: Salamander Grand Piano &amp; acoustic/electric guitar samples ·{' '}
           <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
             CC-BY 3.0
           </a>

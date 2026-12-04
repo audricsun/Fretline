@@ -1,58 +1,106 @@
 import type { TabPosition } from '../lib/fingering'
 
 interface ChordDiagramProps {
-  positions: TabPosition[]
+  positions?: TabPosition[]
+  /** Authored frets, highest string first. -1 means muted. */
+  strings?: number[]
+  stringCount?: number
+  /** Explicit diagram base fret, e.g. a Guitar Pro chord's firstFret. */
+  baseFret?: number
+  barreFrets?: number[]
   size?: 'sm' | 'lg'
   mutedStrings?: boolean
   label?: string
+  tuningLabel?: string
 }
 
-const WIDTH = 96
 const HEIGHT = 118
 const LEFT = 15
 const TOP = 22
 const STRING_GAP = 12.4
 const FRET_GAP = 15
 
-export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, label }: ChordDiagramProps): React.JSX.Element {
-  const byString = new Map<number, number>()
-  positions.forEach((position) => byString.set(position.stringIndex, position.fret))
+export function ChordDiagram({
+  positions,
+  strings,
+  stringCount,
+  baseFret: explicitBaseFret,
+  barreFrets,
+  size = 'lg',
+  mutedStrings = true,
+  label,
+  tuningLabel
+}: ChordDiagramProps): React.JSX.Element {
+  const count = Math.max(4, Math.min(8, stringCount ?? positions?.length ?? 6))
+  const width = LEFT + (count - 1) * STRING_GAP + 4
+  const height = tuningLabel ? HEIGHT : 104
 
-  const fretted = positions.map((position) => position.fret).filter((fret) => fret > 0)
+  const byString = new Map<number, number>()
+  if (strings) {
+    // Authored chords list the highest string first; diagrams draw the lowest
+    // string on the left, matching TabPosition.stringIndex.
+    strings.forEach((fret, index) => {
+      const stringIndex = count - 1 - index
+      if (stringIndex < 0 || stringIndex >= count) return
+      if (fret >= 0) byString.set(stringIndex, fret)
+    })
+  } else {
+    positions?.forEach((position) => byString.set(position.stringIndex, position.fret))
+  }
+
+  const fretted = [...byString.values()].filter((fret) => fret > 0)
   const maxFret = fretted.length ? Math.max(...fretted) : 1
   const minFret = fretted.length ? Math.min(...fretted) : 1
-  let baseFret = 1
-  if (maxFret > 5) {
+  let baseFret = explicitBaseFret && explicitBaseFret > 1 ? explicitBaseFret : 1
+  if (explicitBaseFret === undefined && maxFret > 5) {
     baseFret = Math.max(1, minFret)
     while (maxFret > baseFret + 4) baseFret++
   }
-
-  const barreStrings = fretted.length
-    ? positions
-        .filter((position) => position.fret === minFret)
-        .map((position) => position.stringIndex)
-        .sort((a, b) => a - b)
-    : []
-  const hasBarre =
-    minFret > 0 &&
-    barreStrings.length >= 2 &&
-    barreStrings[barreStrings.length - 1] - barreStrings[0] >= 3
-  const barreStart = hasBarre ? LEFT + barreStrings[0] * STRING_GAP : 0
-  const barreEnd = hasBarre ? LEFT + barreStrings[barreStrings.length - 1] * STRING_GAP : 0
+  if (maxFret > baseFret + 4) baseFret = Math.max(1, maxFret - 4)
 
   const dotFor = (fret: number): number => TOP + (fret - baseFret + 0.5) * FRET_GAP
   const usable = (fret: number): boolean => fret >= baseFret && fret <= baseFret + 4
 
+  const barres = (() => {
+    const authored = (barreFrets ?? [])
+      .filter((fret) => usable(fret))
+      .map((fret) => {
+        const indices = [...byString.entries()]
+          .filter(([, value]) => value === fret)
+          .map(([stringIndex]) => stringIndex)
+          .sort((a, b) => a - b)
+        if (indices.length < 2) return null
+        return { fret, from: indices[0], to: indices[indices.length - 1] }
+      })
+      .filter((barre): barre is { fret: number; from: number; to: number } => barre !== null)
+    if (authored.length > 0) return authored
+
+    const barreStrings = [...byString.entries()]
+      .filter(([, fret]) => fret === minFret)
+      .map(([stringIndex]) => stringIndex)
+      .sort((a, b) => a - b)
+    const hasBarre =
+      minFret > 0 &&
+      barreStrings.length >= 2 &&
+      barreStrings[barreStrings.length - 1] - barreStrings[0] >= 3
+    return hasBarre
+      ? [{ fret: minFret, from: barreStrings[0], to: barreStrings[barreStrings.length - 1] }]
+      : []
+  })()
+
+  const isOnBarre = (stringIndex: number, fret: number): boolean =>
+    barres.some((barre) => barre.fret === fret && stringIndex >= barre.from && stringIndex <= barre.to)
+
   return (
     <svg
       className={`chord-diagram chord-diagram--${size}`}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={label ?? 'Guitar chord diagram'}
     >
       {label ? <title>{label}</title> : null}
       <g className="chord-diagram__grid">
-        {Array.from({ length: 6 }, (_, index) => {
+        {Array.from({ length: count }, (_, index) => {
           const x = LEFT + index * STRING_GAP
           return (
             <line
@@ -72,7 +120,7 @@ export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, labe
             <line
               key={`fret-${index}`}
               x1={LEFT}
-              x2={LEFT + STRING_GAP * 5}
+              x2={LEFT + STRING_GAP * (count - 1)}
               y1={y}
               y2={y}
               className={isNut ? 'chord-diagram__nut' : 'chord-diagram__fret'}
@@ -87,18 +135,19 @@ export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, labe
         </text>
       ) : null}
 
-      {hasBarre ? (
+      {barres.map((barre) => (
         <rect
+          key={`barre-${barre.fret}`}
           className="chord-diagram__barre"
-          x={barreStart - 6}
-          y={dotFor(minFret) - 4.6}
-          width={barreEnd - barreStart + 12}
+          x={LEFT + barre.from * STRING_GAP - 6}
+          y={dotFor(barre.fret) - 4.6}
+          width={(barre.to - barre.from) * STRING_GAP + 12}
           height={9.2}
           rx={4.6}
         />
-      ) : null}
+      ))}
 
-      {Array.from({ length: 6 }, (_, stringIndex) => {
+      {Array.from({ length: count }, (_, stringIndex) => {
         const fret = byString.get(stringIndex)
         const x = LEFT + stringIndex * STRING_GAP
         if (fret === undefined) {
@@ -122,7 +171,7 @@ export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, labe
           )
         }
         if (!usable(fret)) return null
-        if (hasBarre && fret === minFret) return null
+        if (isOnBarre(stringIndex, fret)) return null
         return (
           <g key={`dot-${stringIndex}`} className="chord-diagram__dot-group">
             <circle cx={x} cy={dotFor(fret)} r={5.1} className="chord-diagram__dot" />
@@ -131,9 +180,11 @@ export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, labe
         )
       })}
 
-      <text x={WIDTH / 2} y={HEIGHT - 4} textAnchor="middle" className="chord-diagram__tuning">
-        E A D G B E
-      </text>
+      {tuningLabel ? (
+        <text x={width / 2} y={height - 4} textAnchor="middle" className="chord-diagram__tuning">
+          {tuningLabel}
+        </text>
+      ) : null}
     </svg>
   )
 }

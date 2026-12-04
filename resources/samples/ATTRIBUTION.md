@@ -10,6 +10,13 @@ The samples are played back locally; no audio is sent anywhere.
 - License: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - Files: `resources/samples/guitar/*.mp3`
 
+## Electric guitar
+
+- Source: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)
+- Author: Nicholaus P. Brosowsky
+- License: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- Files: `resources/samples/electric/*.mp3`
+
 ## Nylon-string / wood guitar
 
 - Source: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)

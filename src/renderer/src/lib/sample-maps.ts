@@ -1,14 +1,15 @@
-export type SoundName = 'steel' | 'nylon' | 'bass' | 'ukulele' | 'piano'
+export type SoundName = 'steel' | 'electric' | 'nylon' | 'bass' | 'ukulele' | 'piano'
 
 /** Kept as an alias so existing call sites can move over gradually. */
 export type InstrumentName = SoundName
 
 export const SOUND_LABELS: Record<SoundName, string> = {
   steel: 'Steel guitar',
+  electric: 'Electric guitar',
   nylon: 'Wood guitar',
   bass: 'Bass',
   ukulele: 'Ukulele',
-  piano: 'Piano ref'
+  piano: 'Piano'
 }
 
 function fileMap(files: string[], extension: string): Record<string, string> {
@@ -32,6 +33,12 @@ const GUITAR_FILES = [
   'Gs4.mp3'
 ]
 
+const ELECTRIC_FILES = [
+  'A2.mp3', 'A3.mp3', 'A4.mp3', 'A5.mp3', 'C3.mp3', 'C4.mp3',
+  'C5.mp3', 'C6.mp3', 'Cs2.mp3', 'Ds3.mp3', 'Ds4.mp3', 'Ds5.mp3',
+  'E2.mp3', 'Fs2.mp3', 'Fs3.mp3', 'Fs4.mp3', 'Fs5.mp3'
+]
+
 const NYLON_FILES = [
   'A2.mp3', 'A3.mp3', 'A4.mp3', 'A5.mp3', 'As5.mp3', 'B1.mp3',
   'B2.mp3', 'B3.mp3', 'B4.mp3', 'Cs3.mp3', 'Cs4.mp3', 'Cs5.mp3',
@@ -53,6 +60,9 @@ const UKULELE_FILES = [
 
 /** Acoustic steel-string guitar, CC-BY 3.0, tonejs-instruments. */
 export const STEEL_SAMPLES = fileMap(GUITAR_FILES, '.mp3')
+
+/** Clean electric guitar, CC-BY 3.0, tonejs-instruments. */
+export const ELECTRIC_SAMPLES = fileMap(ELECTRIC_FILES, '.mp3')
 
 /** Nylon-string guitar, CC-BY 3.0, tonejs-instruments. */
 export const NYLON_SAMPLES = fileMap(NYLON_FILES, '.mp3')

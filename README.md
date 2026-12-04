@@ -11,18 +11,26 @@ and plays it back with recorded acoustic guitar and piano samples.
 - **Auto-synced music library** — scans a folder on launch and picks up MIDI
   (`.mid`, `.midi`) and Guitar Pro (`.gp`, `.gpx`, `.gp3`, `.gp4`, `.gp5`) files.
   The detected default is `~/Documents/Midi-Library`.
+- **5-star difficulty** — every track is rated from its tab notes per minute, how
+  often chords appear, and how many notes sound together. Ratings are computed once,
+  cached with the track, and shown as stars in the library, header and study card.
+- **Library sorting and filters** — sort by recently played or by difficulty, and
+  filter by MIDI / Guitar Pro, authored chord/position data, or a 1–5 star level.
 - **Guitar Pro arrangements keep their authored tab** — a Guitar Pro file opens with
   its original string/fret positions, tuning and capo instead of being re-fingered.
+  Authored chord names sit above the staff and hand positions (for example `5fr`) sit
+  above the tab; both are hidden once a new key or octave forces a re-fingering.
+  The **Chords** button in the score footer opens every authored voicing as a diagram.
   Change the key or octave and Fretline will work out a new playable fingering.
 - **Staff and tab together** — every note is written on a treble staff (8vb, standard
   guitar notation) and directly above the matching fret/string in a six-line tab.
 - **Automatic guitar arrangement** — voices notes on six strings, avoids impossible
   shapes, tracks hand position, and can shift an arrangement an octave for a playable
   register. The **Octave** chip in the header cycles the arrangement octave by octave.
-- **Recorded instruments** — steel guitar, wood (nylon) guitar, ukulele, electric
-  bass and Salamander grand piano, all bundled offline. The **Sound** dropdown
-  switches instruments; **Steel guitar** is the default and **Piano ref** is there
-  when you want to hear the source MIDI. Your choice is remembered.
+- **Recorded instruments** — steel guitar, electric guitar, wood (nylon) guitar,
+  ukulele, electric bass and Salamander grand piano, all bundled offline. The
+  **Sound** dropdown switches instruments; **Steel guitar** is the default and
+  **Piano** is there when you want to hear the source MIDI. Your choice is remembered.
 - **Ukulele tab** — choosing **Ukulele** re-fingers the piece onto four GCEA strings
   and renders a four-line ukulele tab instead of the six-line guitar tab.
 - **Themes** — six palettes: the original **Classical** look, a cooler flat
@@ -40,6 +48,9 @@ and plays it back with recorded acoustic guitar and piano samples.
   the complete track is always available.
 - **Practice transport** — play/pause, scrub, tempo 50–150%, metronome, master volume,
   and a looped measure (Shift-click a measure in the score).
+- **Tuner** — the **Tune** button beside Click opens a microphone tuner with a cents
+  gauge, string highlighting, and a **Guitar / Ukulele** switch. Playback pauses while
+  the tuner is open so the microphone hears only your instrument.
 - **Auto Follow** — uses the microphone to hear your guitar and advance the marker
   on the staff and tab. It lives as a toggle in the transport with a compact live
   strip. Single notes are matched by pitch; for chords, any chord tone counts, so you
@@ -134,7 +145,7 @@ four-string GCEA fretboard.
 
 The bundled instrument samples are **CC-BY 3.0**:
 
-- Steel guitar, wood/nylon guitar and electric bass samples from
+- Steel guitar, electric guitar, wood/nylon guitar and electric bass samples from
   [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)
   by Nicholaus P. Brosowsky (CC-BY 3.0).
 - Ukulele samples from

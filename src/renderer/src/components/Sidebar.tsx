@@ -1,11 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileMusic, FolderOpen, Plus, RefreshCw, Search, Settings2, Trash2, X } from 'lucide-react'
+import {
+  FileMusic,
+  FolderOpen,
+  Heart,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings2,
+  Star,
+  Trash2,
+  X
+} from 'lucide-react'
 import type { LibraryEntry, MidiFolderInfo } from '../../../shared/types'
+import type { DifficultyStars } from '../../../shared/difficulty'
 import { formatTime } from '../lib/format'
+import { lastPlayedAt, readPlayHistory, type PlayHistory } from '../lib/play-history'
+import { StarRating } from './StarRating'
 
 interface SidebarProps {
   entries: LibraryEntry[]
   selectedId: string | null
+  favorites: Set<string>
+  onToggleFavorite: (entry: LibraryEntry) => void
   isPlaying: boolean
   importing: boolean
   syncingFolder: boolean
@@ -19,20 +35,82 @@ interface SidebarProps {
   onClose?: () => void
 }
 
-function DifficultyDots({ difficulty }: { difficulty?: string }): React.JSX.Element {
-  const bars = difficulty === 'Advanced' ? 3 : difficulty === 'Intermediate' ? 2 : 1
-  return (
-    <span className={`difficulty-dots difficulty-dots--${difficulty?.toLowerCase() ?? 'beginner'}`}>
-      {Array.from({ length: 3 }, (_, index) => (
-        <i key={index} className={index < bars ? 'is-on' : ''} />
-      ))}
-    </span>
-  )
+type LibrarySort = 'default' | 'recent' | 'difficultyDesc' | 'difficultyAsc'
+type FileFilter = 'all' | 'midi' | 'guitarPro'
+
+interface LibraryPrefs {
+  sort: LibrarySort
+  fileType: FileFilter
+  positionsOnly: boolean
+  favoritesOnly: boolean
+  difficulties: DifficultyStars[]
+}
+
+const LIBRARY_PREFS_KEY = 'fretline:v1:library-prefs'
+
+function readLibraryPrefs(): LibraryPrefs {
+  const fallback: LibraryPrefs = {
+    sort: 'default',
+    fileType: 'all',
+    positionsOnly: false,
+    favoritesOnly: false,
+    difficulties: []
+  }
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(LIBRARY_PREFS_KEY) ?? '{}') as Record<
+      string,
+      unknown
+    >
+    const sort: LibrarySort =
+      parsed.sort === 'recent' ||
+      parsed.sort === 'difficultyDesc' ||
+      parsed.sort === 'difficultyAsc'
+        ? parsed.sort
+        : 'default'
+    const fileType: FileFilter =
+      parsed.fileType === 'midi' || parsed.fileType === 'guitarPro' ? parsed.fileType : 'all'
+    const difficulties = Array.isArray(parsed.difficulties)
+      ? parsed.difficulties.filter(
+          (value): value is DifficultyStars =>
+            value === 1 || value === 2 || value === 3 || value === 4 || value === 5
+        )
+      : []
+    return {
+      sort,
+      fileType,
+      positionsOnly: parsed.positionsOnly === true,
+      favoritesOnly: parsed.favoritesOnly === true,
+      difficulties
+    }
+  } catch {
+    return fallback
+  }
+}
+
+function sortEntries(entries: LibraryEntry[], sort: LibrarySort, history: PlayHistory): LibraryEntry[] {
+  if (sort === 'default') return entries
+  const sorted = [...entries]
+  if (sort === 'recent') {
+    sorted.sort((a, b) => lastPlayedAt(history, b.id) - lastPlayedAt(history, a.id))
+  } else {
+    const direction = sort === 'difficultyDesc' ? -1 : 1
+    sorted.sort((a, b) => {
+      const difference = (a.difficultyStars ?? 0) - (b.difficultyStars ?? 0)
+      return difference === 0 ? 0 : difference * direction
+    })
+  }
+  return sorted
+}
+
+function isMidiEntry(entry: LibraryEntry): boolean {
+  return entry.format === 'midi' || (entry.kind === 'demo' && entry.format === undefined)
 }
 
 export function Sidebar({
   entries,
   selectedId,
+  favorites,
+  onToggleFavorite,
   isPlaying,
   importing,
   syncingFolder,
@@ -46,7 +124,17 @@ export function Sidebar({
   onClose
 }: SidebarProps): React.JSX.Element {
   const [query, setQuery] = useState('')
+  const [prefs, setPrefs] = useState<LibraryPrefs>(readLibraryPrefs)
+  const [playHistory] = useState<PlayHistory>(readPlayHistory)
   const searchRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LIBRARY_PREFS_KEY, JSON.stringify(prefs))
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [prefs])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent): void => {
@@ -60,28 +148,64 @@ export function Sidebar({
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
+  const queryText = query.trim().toLowerCase()
+  const filtering =
+    queryText.length > 0 ||
+    prefs.fileType !== 'all' ||
+    prefs.positionsOnly ||
+    prefs.favoritesOnly ||
+    prefs.difficulties.length > 0
+
   const filtered = entries.filter((entry) => {
-    if (!query.trim()) return true
-    const haystack = `${entry.title} ${entry.subtitle} ${entry.description ?? ''}`.toLowerCase()
-    return haystack.includes(query.trim().toLowerCase())
+    if (queryText) {
+      const haystack = `${entry.title} ${entry.subtitle} ${entry.description ?? ''}`.toLowerCase()
+      if (!haystack.includes(queryText)) return false
+    }
+    if (prefs.fileType === 'midi' && !isMidiEntry(entry)) return false
+    if (prefs.fileType === 'guitarPro' && entry.format !== 'guitarPro') return false
+    if (prefs.favoritesOnly && !favorites.has(entry.id)) return false
+    if (prefs.positionsOnly && !entry.hasPositionInfo) return false
+    if (
+      prefs.difficulties.length > 0 &&
+      (!entry.difficultyStars || !prefs.difficulties.includes(entry.difficultyStars))
+    ) {
+      return false
+    }
+    return true
   })
-  const demos = filtered.filter((entry) => entry.kind === 'demo')
-  const folderTracks = filtered.filter((entry) => entry.kind === 'import' && entry.autoSynced)
-  const manualImports = filtered.filter((entry) => entry.kind === 'import' && !entry.autoSynced)
-  const searching = query.trim().length > 0
-  const noMatches = filtered.length === 0
+
+  const visible = sortEntries(filtered, prefs.sort, playHistory)
+  const demos = visible.filter((entry) => entry.kind === 'demo')
+  const folderTracks = visible.filter((entry) => entry.kind === 'import' && entry.autoSynced)
+  const manualImports = visible.filter((entry) => entry.kind === 'import' && !entry.autoSynced)
+  const noMatches = visible.length === 0
+  const sortedMode = prefs.sort !== 'default'
+
+  const updatePrefs = (patch: Partial<LibraryPrefs>): void => {
+    setPrefs((previous) => ({ ...previous, ...patch }))
+  }
+
+  const toggleDifficulty = (stars: DifficultyStars): void => {
+    updatePrefs({
+      difficulties: prefs.difficulties.includes(stars)
+        ? prefs.difficulties.filter((value) => value !== stars)
+        : [...prefs.difficulties, stars]
+    })
+  }
 
   const renderRow = (entry: LibraryEntry, index: number): React.JSX.Element => {
     const active = entry.id === selectedId
+    const liked = favorites.has(entry.id)
+    const removable = entry.kind === 'import' && !entry.autoSynced
     return (
       <li key={entry.id} style={{ animationDelay: `${Math.min(index * 35, 280)}ms` }}>
         <div
           role="button"
           tabIndex={0}
-          className={`track-row ${active ? 'is-active' : ''} ${active && isPlaying ? 'is-playing' : ''}`}
+          className={`track-row ${active ? 'is-active' : ''} ${active && isPlaying ? 'is-playing' : ''} ${removable ? 'has-remove' : ''}`}
           onClick={() => onSelect(entry)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
+            if (event.key === 'Enter') {
               event.preventDefault()
               onSelect(entry)
             }
@@ -89,15 +213,35 @@ export function Sidebar({
         >
           <span className="track-index">{String(index + 1).padStart(2, '0')}</span>
           <span className="track-main">
-            <span className="track-title">{entry.title}</span>
+            <span className="track-title-row">
+              <span className="track-title">{entry.title}</span>
+              <button
+                type="button"
+                className={`track-like ${liked ? 'is-liked' : ''}`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onToggleFavorite(entry)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.stopPropagation()
+                }}
+                aria-pressed={liked}
+                aria-label={
+                  liked ? `Remove ${entry.title} from liked tracks` : `Add ${entry.title} to liked tracks`
+                }
+                title={liked ? 'Remove from liked' : 'Add to liked'}
+              >
+                <Heart size={12} strokeWidth={2} fill={liked ? 'currentColor' : 'none'} />
+              </button>
+            </span>
             <span className="track-sub">{entry.subtitle}</span>
             <span className="track-meta">
-              <DifficultyDots difficulty={entry.difficulty} />
+              {entry.difficultyStars ? <StarRating stars={entry.difficultyStars} size={9} /> : null}
               <span>{entry.bpm ? `${entry.bpm} BPM` : 'MIDI'}</span>
               {entry.duration ? <span>{formatTime(entry.duration)}</span> : null}
             </span>
           </span>
-          {entry.kind === 'import' && !entry.autoSynced ? (
+          {removable ? (
             <button
               type="button"
               className="track-remove"
@@ -121,6 +265,46 @@ export function Sidebar({
       </li>
     )
   }
+
+  const folderCard =
+    folderInfo && !filtering ? (
+      <div className="folder-card">
+        <button
+          type="button"
+          className="folder-card__main"
+          onClick={onOpenFolder}
+          title={`Open ${folderInfo.path}`}
+        >
+          <span className="folder-card__icon">
+            <FolderOpen size={14} />
+          </span>
+          <span className="folder-card__text">
+            <strong>{folderInfo.name}</strong>
+            <small>{folderInfo.displayPath}</small>
+          </span>
+        </button>
+        <div className="folder-card__actions">
+          <button
+            type="button"
+            className="folder-action"
+            onClick={onRescanFolders}
+            disabled={syncingFolder}
+            title="Rescan the library folder"
+          >
+            {syncingFolder ? <span className="spinner" /> : <RefreshCw size={12} />}
+          </button>
+          <button
+            type="button"
+            className="folder-action"
+            onClick={onChooseFolder}
+            disabled={syncingFolder}
+            title="Choose a different library folder"
+          >
+            <Settings2 size={12} />
+          </button>
+        </div>
+      </div>
+    ) : null
 
   return (
     <aside className="sidebar">
@@ -167,86 +351,174 @@ export function Sidebar({
         </label>
       </div>
 
-      <div className="library-scroll">
-        {folderInfo && (!searching || folderTracks.length > 0) ? (
-          <>
-            <div className="section-label">
-              <span>Library folder</span>
-              <span>{searching ? folderTracks.length : folderInfo.count}</span>
-            </div>
+      <div className="library-tools">
+        <label className="library-sort">
+          <span>Sort</span>
+          <select
+            value={prefs.sort}
+            onChange={(event) => updatePrefs({ sort: event.target.value as LibrarySort })}
+            aria-label="Sort library"
+          >
+            <option value="default">Default</option>
+            <option value="recent">Recently played</option>
+            <option value="difficultyDesc">Level · high to low</option>
+            <option value="difficultyAsc">Level · low to high</option>
+          </select>
+        </label>
 
-            {!searching ? (
-              <div className="folder-card">
-                <button
-                  type="button"
-                  className="folder-card__main"
-                  onClick={onOpenFolder}
-                  title={`Open ${folderInfo.path}`}
-                >
-                  <span className="folder-card__icon">
-                    <FolderOpen size={14} />
-                  </span>
-                  <span className="folder-card__text">
-                    <strong>{folderInfo.name}</strong>
-                    <small>{folderInfo.displayPath}</small>
-                  </span>
-                </button>
-                <div className="folder-card__actions">
-                  <button
-                    type="button"
-                    className="folder-action"
-                    onClick={onRescanFolders}
-                    disabled={syncingFolder}
-                    title="Rescan the library folder"
-                  >
-                    {syncingFolder ? <span className="spinner" /> : <RefreshCw size={12} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="folder-action"
-                    onClick={onChooseFolder}
-                    disabled={syncingFolder}
-                    title="Choose a different library folder"
-                  >
-                    <Settings2 size={12} />
-                  </button>
+        <div className="library-segmented" role="group" aria-label="Filter by file type">
+          <button
+            type="button"
+            className={prefs.fileType === 'all' ? 'is-active' : ''}
+            onClick={() => updatePrefs({ fileType: 'all' })}
+            aria-pressed={prefs.fileType === 'all'}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            className={prefs.fileType === 'midi' ? 'is-active' : ''}
+            onClick={() => updatePrefs({ fileType: 'midi' })}
+            aria-pressed={prefs.fileType === 'midi'}
+          >
+            MIDI
+          </button>
+          <button
+            type="button"
+            className={prefs.fileType === 'guitarPro' ? 'is-active' : ''}
+            onClick={() => updatePrefs({ fileType: 'guitarPro' })}
+            aria-pressed={prefs.fileType === 'guitarPro'}
+          >
+            GP
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className={`library-position-toggle ${prefs.positionsOnly ? 'is-active' : ''}`}
+          onClick={() => updatePrefs({ positionsOnly: !prefs.positionsOnly })}
+          aria-pressed={prefs.positionsOnly}
+          title="Only tracks with authored chord and position data"
+        >
+          Positions
+        </button>
+
+        <button
+          type="button"
+          className={`library-position-toggle library-favorites-toggle ${prefs.favoritesOnly ? 'is-active' : ''}`}
+          onClick={() => updatePrefs({ favoritesOnly: !prefs.favoritesOnly })}
+          aria-pressed={prefs.favoritesOnly}
+          title="Only show liked tracks"
+        >
+          <Heart size={10} fill={prefs.favoritesOnly ? 'currentColor' : 'none'} />
+          Liked
+        </button>
+      </div>
+
+      <div className="library-level-filter" role="group" aria-label="Filter by difficulty">
+        <span>Level</span>
+        {([1, 2, 3, 4, 5] as DifficultyStars[]).map((stars) => {
+          const active = prefs.difficulties.includes(stars)
+          return (
+            <button
+              key={stars}
+              type="button"
+              className={`library-level-chip ${active ? 'is-active' : ''}`}
+              onClick={() => toggleDifficulty(stars)}
+              aria-pressed={active}
+              title={`${stars} star${stars === 1 ? '' : 's'}`}
+            >
+              <Star size={9} fill={active ? 'currentColor' : 'none'} />
+              {stars}
+            </button>
+          )
+        })}
+        {prefs.difficulties.length > 0 ? (
+          <button
+            type="button"
+            className="library-filter-clear"
+            onClick={() => updatePrefs({ difficulties: [] })}
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+
+      <div className="library-scroll">
+        {sortedMode ? (
+          <>
+            {folderCard}
+            {visible.length > 0 ? (
+              <>
+                <div className={`section-label ${folderCard ? 'section-label--spaced' : ''}`}>
+                  <span>All tracks</span>
+                  <span>{visible.length}</span>
                 </div>
-              </div>
+                <ul className="track-list">{visible.map((entry, index) => renderRow(entry, index))}</ul>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {folderInfo && (!filtering || folderTracks.length > 0) ? (
+              <>
+                <div className="section-label">
+                  <span>Library folder</span>
+                  <span>{filtering ? folderTracks.length : folderInfo.count}</span>
+                </div>
+
+                {folderCard}
+
+                {folderTracks.length > 0 ? (
+                  <ul className="track-list">
+                    {folderTracks.map((entry, index) => renderRow(entry, index))}
+                  </ul>
+                ) : (
+                  <p className="folder-empty">
+                    No tracks yet. Drop MIDI or Guitar Pro files into{' '}
+                    <strong>{folderInfo.name}</strong>.
+                  </p>
+                )}
+              </>
             ) : null}
 
-            {folderTracks.length > 0 ? (
-              <ul className="track-list">{folderTracks.map((entry, index) => renderRow(entry, index))}</ul>
-            ) : (
-              <p className="folder-empty">
-                No tracks yet. Drop MIDI or Guitar Pro files into <strong>{folderInfo.name}</strong>.
-              </p>
-            )}
+            {demos.length > 0 || !filtering ? (
+              <>
+                <div className="section-label section-label--spaced">
+                  <span>Repertoire</span>
+                  <span>{demos.length}</span>
+                </div>
+                <ul className="track-list">
+                  {demos.map((entry, index) => renderRow(entry, index))}
+                </ul>
+              </>
+            ) : null}
+
+            {manualImports.length > 0 ? (
+              <>
+                <div className="section-label section-label--spaced">
+                  <span>Imported</span>
+                  <span>{manualImports.length}</span>
+                </div>
+                <ul className="track-list">
+                  {manualImports.map((entry, index) => renderRow(entry, index))}
+                </ul>
+              </>
+            ) : null}
           </>
+        )}
+
+        {filtering && noMatches ? (
+          <p className="sidebar-empty sidebar-empty--wide">
+            {prefs.favoritesOnly && !queryText
+              ? 'No liked tracks yet. Tap the heart next to a song to add it.'
+              : queryText
+                ? `No tracks match “${query}”.`
+                : 'No tracks match these filters.'}
+          </p>
         ) : null}
 
-        <div className="section-label section-label--spaced">
-          <span>Repertoire</span>
-          <span>{demos.length}</span>
-        </div>
-        <ul className="track-list">{demos.map((entry, index) => renderRow(entry, index))}</ul>
-
-        {manualImports.length > 0 ? (
-          <>
-            <div className="section-label section-label--spaced">
-              <span>Imported</span>
-              <span>{manualImports.length}</span>
-            </div>
-            <ul className="track-list">
-              {manualImports.map((entry, index) => renderRow(entry, index))}
-            </ul>
-          </>
-        ) : null}
-
-        {searching && noMatches ? (
-          <p className="sidebar-empty sidebar-empty--wide">No tracks match “{query}”.</p>
-        ) : null}
-
-        {!searching && folderTracks.length === 0 && manualImports.length === 0 ? (
+        {!filtering && folderTracks.length === 0 && manualImports.length === 0 ? (
           <div className="import-note">
             <FileMusic size={14} />
             <p>

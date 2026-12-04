@@ -1,11 +1,12 @@
-export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced'
+import type { DifficultyStars } from './difficulty'
 
 export interface LibraryEntry {
   id: string
   title: string
   subtitle: string
   kind: 'demo' | 'import'
-  difficulty?: Difficulty
+  /** Computed 1–5 star difficulty. Missing on entries saved before ratings existed. */
+  difficultyStars?: DifficultyStars
   description?: string
   bpm?: number
   duration?: number
@@ -18,6 +19,8 @@ export interface LibraryEntry {
   instrumentHint?: 'guitar' | 'piano'
   /** Source file family, when known. */
   format?: 'midi' | 'guitarPro'
+  /** Guitar Pro file carries authored chord/position data for the tab. */
+  hasPositionInfo?: boolean
   /** Capo fret for Guitar Pro arrangements. */
   capo?: number
   /** Set for files that live in, and are scanned from, the MIDI folder. */
@@ -25,6 +28,8 @@ export interface LibraryEntry {
   autoSynced?: boolean
   fileMtimeMs?: number
   fileSize?: number
+  /** Version of the inspection logic that produced this entry. */
+  metadataVersion?: number
 }
 
 export interface MidiFolderInfo {
@@ -43,7 +48,6 @@ export interface DemoManifestEntry {
   id: string
   title: string
   subtitle: string
-  difficulty: Difficulty
   description: string
   file: string
   bpm: number

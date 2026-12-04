@@ -2,6 +2,7 @@ import * as Tone from 'tone'
 import type { Score, ScoreEvent } from './score'
 import {
   BASS_SAMPLES,
+  ELECTRIC_SAMPLES,
   NYLON_SAMPLES,
   PIANO_SAMPLES,
   STEEL_SAMPLES,
@@ -16,6 +17,7 @@ export interface LoopRange {
 
 const SAMPLE_URLS = {
   steel: 'fretline://samples/guitar/',
+  electric: 'fretline://samples/electric/',
   nylon: 'fretline://samples/nylon/',
   bass: 'fretline://samples/bass/',
   ukulele: 'fretline://samples/ukulele/',
@@ -27,6 +29,7 @@ export class GuitarAudio {
   private reverb: Tone.Reverb | null = null
   private limiter: Tone.Limiter | null = null
   private steel: Tone.Sampler | null = null
+  private electric: Tone.Sampler | null = null
   private nylon: Tone.Sampler | null = null
   private bass: Tone.Sampler | null = null
   private ukulele: Tone.Sampler | null = null
@@ -65,6 +68,14 @@ export class GuitarAudio {
         baseUrl: SAMPLE_URLS.steel,
         attack: 0.002,
         release: 1.15,
+        curve: 'exponential'
+      }).connect(this.master)
+
+      this.electric = new Tone.Sampler({
+        urls: ELECTRIC_SAMPLES,
+        baseUrl: SAMPLE_URLS.electric,
+        attack: 0.002,
+        release: 1.05,
         curve: 'exponential'
       }).connect(this.master)
 
@@ -147,6 +158,7 @@ export class GuitarAudio {
     this.instrument = instrument
     const now = Tone.now()
     this.steel?.releaseAll(now)
+    this.electric?.releaseAll(now)
     this.nylon?.releaseAll(now)
     this.bass?.releaseAll(now)
     this.ukulele?.releaseAll(now)
@@ -294,13 +306,15 @@ export class GuitarAudio {
     const sampler =
       this.instrument === 'piano'
         ? this.piano
-        : this.instrument === 'nylon'
-          ? this.nylon
-          : this.instrument === 'bass'
-            ? this.bass
-            : this.instrument === 'ukulele'
-              ? this.ukulele
-              : this.steel
+        : this.instrument === 'electric'
+          ? this.electric
+          : this.instrument === 'nylon'
+            ? this.nylon
+            : this.instrument === 'bass'
+              ? this.bass
+              : this.instrument === 'ukulele'
+                ? this.ukulele
+                : this.steel
     const ordered = [...event.positions].sort((a, b) => a.stringIndex - b.stringIndex)
     const velocity = Math.max(0.05, Math.min(1, event.velocity * velocityScale * 1.08))
     const isChord = notes.length > 1
@@ -341,6 +355,7 @@ export class GuitarAudio {
     this.click?.dispose()
     this.clickGain?.dispose()
     this.steel?.dispose()
+    this.electric?.dispose()
     this.nylon?.dispose()
     this.bass?.dispose()
     this.ukulele?.dispose()

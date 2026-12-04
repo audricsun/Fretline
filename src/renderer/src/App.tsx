@@ -11,6 +11,8 @@ import {
   type ScoreEvent
 } from './lib/score'
 import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
+import { markPlayed } from './lib/play-history'
+import { readFavorites, writeFavorites } from './lib/favorites'
 import { AppHeader } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
 import { ScoreView } from './components/ScoreView'
@@ -44,7 +46,7 @@ function readStoredString(key: string, fallback: string): string {
 
 type Arrangement = 'full' | 'line'
 
-const SOUND_NAMES: SoundName[] = ['steel', 'nylon', 'bass', 'ukulele', 'piano']
+const SOUND_NAMES: SoundName[] = ['steel', 'electric', 'nylon', 'bass', 'ukulele', 'piano']
 
 function isSoundName(value: string): value is SoundName {
   return SOUND_NAMES.includes(value as SoundName)
@@ -136,6 +138,7 @@ export default function App(): React.JSX.Element {
   const [loopRange, setLoopRange] = useState<LoopRange | null>(null)
   const [loopSelection, setLoopSelection] = useState<number[]>([])
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const [favorites, setFavorites] = useState<Set<string>>(readFavorites)
   const [zoom, setZoom] = useState(() =>
     Math.min(1.2, Math.max(0.7, readStoredNumber('fretline:v1:score-zoom', 0.85)))
   )
@@ -148,6 +151,7 @@ export default function App(): React.JSX.Element {
   })
 
   const [listenMode, setListenMode] = useState(false)
+  const [tunerOpen, setTunerOpen] = useState(false)
   const [practiceIndex, setPracticeIndex] = useState(0)
   const [practiceLoop, setPracticeLoop] = useState(true)
   const [practiceComplete, setPracticeComplete] = useState(false)
@@ -172,6 +176,16 @@ export default function App(): React.JSX.Element {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3600)
   }, [])
 
+  const toggleFavorite = useCallback((entry: LibraryEntry) => {
+    setFavorites((previous) => {
+      const next = new Set(previous)
+      if (next.has(entry.id)) next.delete(entry.id)
+      else next.add(entry.id)
+      writeFavorites(next)
+      return next
+    })
+  }, [])
+
   const loadEntry = useCallback(
     async (entry: LibraryEntry) => {
       const token = ++loadTokenRef.current
@@ -179,6 +193,7 @@ export default function App(): React.JSX.Element {
       setLoadingScore(true)
       setError(null)
       setListenMode(false)
+      setTunerOpen(false)
       setPracticeComplete(false)
       setPracticeIndex(0)
       setLoopEnabled(false)
@@ -404,6 +419,8 @@ export default function App(): React.JSX.Element {
       setListenMode(false)
       setPracticeComplete(false)
     }
+    setTunerOpen(false)
+    if (selectedEntry) markPlayed(selectedEntry.id)
     try {
       setAudioPreparing(true)
       await audio.play()
@@ -413,7 +430,7 @@ export default function App(): React.JSX.Element {
     } finally {
       setAudioPreparing(false)
     }
-  }, [audio, isPlaying, listenMode, score, showToast])
+  }, [audio, isPlaying, listenMode, score, selectedEntry, showToast])
 
   const handleSeek = useCallback(
     (seconds: number) => {
@@ -522,6 +539,7 @@ export default function App(): React.JSX.Element {
         setPracticeComplete(false)
         return
       }
+      setTunerOpen(false)
       if (isPlaying) {
         audio.pause()
         setIsPlaying(false)
@@ -736,8 +754,14 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
-      if (target.closest('button') && (event.code === 'Space' || event.key === 'Enter')) return
+      const textEntry =
+        target.isContentEditable ||
+        target.tagName === 'TEXTAREA' ||
+        (target instanceof HTMLInputElement &&
+          !['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color'].includes(
+            target.type
+          ))
+      if (textEntry) return
       if (event.code === 'Space' && !event.repeat) {
         event.preventDefault()
         void togglePlay()
@@ -780,6 +804,7 @@ export default function App(): React.JSX.Element {
     try {
       const entry = await window.api.library.importDialog()
       if (!entry) return
+      markPlayed(entry.id)
       await refreshLibrary()
       await loadEntry(entry)
       showToast(`Added “${entry.title}” to your library.`)
@@ -901,6 +926,7 @@ export default function App(): React.JSX.Element {
             if (!path) continue
             const entry = await window.api.library.importPath(path)
             lastEntry = entry
+            markPlayed(entry.id)
             added++
           } catch (dropError) {
             showToast(cleanError(dropError))
@@ -952,6 +978,10 @@ export default function App(): React.JSX.Element {
       <main className="workspace">
         <AppHeader
           entry={selectedEntry}
+          liked={selectedEntry ? favorites.has(selectedEntry.id) : false}
+          onToggleFavorite={() => {
+            if (selectedEntry) toggleFavorite(selectedEntry)
+          }}
           score={score}
           isPlaying={isPlaying}
           listenMode={listenMode}
@@ -1019,6 +1049,7 @@ export default function App(): React.JSX.Element {
           loopEnabled={loopEnabled}
           loopRange={loopRange}
           listenMode={listenMode}
+          tunerOpen={tunerOpen}
           onTogglePlay={() => void togglePlay()}
           onStop={() => {
             audio.stop()
@@ -1031,6 +1062,16 @@ export default function App(): React.JSX.Element {
           onToggleMetronome={() => setMetronome((value) => !value)}
           onToggleLoop={toggleLoop}
           onToggleListen={() => setListening(!listenMode)}
+          onToggleTuner={() => {
+            const next = !tunerOpen
+            setTunerOpen(next)
+            if (!next) return
+            if (listenMode) setListening(false)
+            if (isPlaying) {
+              audio.pause()
+              setIsPlaying(false)
+            }
+          }}
         />
       </main>
 
@@ -1045,12 +1086,15 @@ export default function App(): React.JSX.Element {
             <Sidebar
               entries={entries}
               selectedId={selectedId}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
               isPlaying={isPlaying}
               importing={importing}
               syncingFolder={syncingFolder}
               folderInfo={folderInfo}
               onSelect={(entry) => {
                 setLibraryOpen(false)
+                markPlayed(entry.id)
                 void loadEntry(entry)
               }}
               onImport={() => void importMidi()}

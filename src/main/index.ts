@@ -13,11 +13,13 @@ import { pathToFileURL } from 'url'
 import { promises as fs, existsSync } from 'fs'
 import type { Dirent } from 'fs'
 import { createHash, randomUUID } from 'crypto'
+import { TextDecoder } from 'util'
 import { Midi } from '@tonejs/midi'
 import {
   importer as alphaTabImporter,
   Settings as AlphaTabSettings
 } from '@coderline/alphatab'
+import { computeDifficulty, type DifficultyResult } from '../shared/difficulty'
 import type {
   DemoManifestEntry,
   LibraryEntry,
@@ -29,6 +31,8 @@ const isMac = process.platform === 'darwin'
 const MIDI_EXTENSIONS = new Set(['.mid', '.midi'])
 const GUITAR_PRO_EXTENSIONS = new Set(['.gp', '.gpx', '.gp3', '.gp4', '.gp5'])
 const SUPPORTED_EXTENSIONS = new Set([...MIDI_EXTENSIONS, ...GUITAR_PRO_EXTENSIONS])
+// Bump when file inspection changes so cached folder entries get refreshed.
+const LIBRARY_METADATA_VERSION = 3
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -127,8 +131,178 @@ const GP_KEY_NAMES: Record<number, string> = {
   7: 'C#'
 }
 
+// Guitar Pro 3/4/5 files do not declare their text encoding. Files authored on
+// Chinese systems commonly store strings as GBK/GB18030 or Big5, but alphaTab
+// decodes them byte-for-byte (Latin-1), which surfaces as mojibake such as
+// "Ö÷ÐýÂÉ" instead of "主旋律". These helpers recover the original bytes and
+// pick the encoding that yields the most plausible Chinese track names.
+const LEGACY_GP_ENCODINGS = ['gb18030', 'big5'] as const
+
+const LEGACY_GP_HINTS = new Set(
+  Array.from(
+    '主旋律旋律伴奏吉他贝斯鼓钢琴电子木电节奏独奏前奏间奏尾奏华彩混音打击乐键盘弦背景音轨人声演唱和声效果器合成器民谣古典摇滚流行爵士蓝调金属朋克乡村雷鬼灵魂福音放克迪斯科舞曲说唱嘻哈电音氛围管风琴口琴小提琴大提琴贝司架子鼓手鼓铃鼓沙锤三角铁电钢琴合成贝斯木吉他电吉他原声吉他失真吉他清音吉他节奏吉他主音吉他分解和弦扫弦拨弦指弹拨片泛音滑音推弦揉弦颤音摇把哇音合唱延迟混响失真过载法兹均衡压缩限幅降噪鼓组音效打击板電子琴鍵盤貝斯鼓聲樂器弦樂團鋼琴電吉他木吉他節奏獨奏華彩混音打擊樂背景音樂音軌人聲演唱和聲效果器合成器旋律伴奏主旋律搖滾爵士藍調金屬朋克鄉村靈魂福音放克迪斯可舞曲說唱嘻哈氛圍口琴小提琴大提琴貝司架子鼓手鼓鈴鼓沙錘三角鐵電鋼琴合成貝斯原聲吉他失真吉他清音吉他節奏吉他主音吉他分解和弦掃弦撥弦指彈撥片泛音滑音推弦揉弦顫音合唱延遲混響失真過載法茲均衡壓縮限幅降噪鼓組音效'
+  )
+)
+
+function looksLikeLegacyMojibake(value: string): boolean {
+  if (!value) return false
+  let highBytes = 0
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0
+    if (code > 0xff) return false
+    if (code >= 0x80) highBytes++
+  }
+  return highBytes > 0
+}
+
+function legacyBytes(value: string): Uint8Array | null {
+  const bytes = new Uint8Array(value.length)
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index)
+    if (code > 0xff) return null
+    bytes[index] = code
+  }
+  return bytes
+}
+
+function scoreLegacyDecoding(value: string): number {
+  let score = 0
+  for (const character of value) {
+    if (LEGACY_GP_HINTS.has(character)) score += 3
+    else if (character === '\uFFFD') score -= 10
+    else if (character.charCodeAt(0) < 0x20) score -= 5
+    else if (character >= '\u4e00' && character <= '\u9fff') score += 1
+  }
+  return score
+}
+
+function repairLegacyGpStrings(values: Array<string | undefined>): (value?: string) => string | undefined {
+  const candidates = values.filter(
+    (value): value is string => typeof value === 'string' && looksLikeLegacyMojibake(value)
+  )
+  if (candidates.length === 0) return (value) => value
+
+  let bestEncoding: (typeof LEGACY_GP_ENCODINGS)[number] | null = null
+  let bestScore = 0
+
+  for (const encoding of LEGACY_GP_ENCODINGS) {
+    let total = 0
+    let usable = true
+    for (const value of candidates) {
+      const bytes = legacyBytes(value)
+      if (!bytes) {
+        usable = false
+        break
+      }
+      try {
+        total += scoreLegacyDecoding(new TextDecoder(encoding, { fatal: true }).decode(bytes))
+      } catch {
+        usable = false
+        break
+      }
+    }
+    if (usable && total > bestScore) {
+      bestScore = total
+      bestEncoding = encoding
+    }
+  }
+
+  if (!bestEncoding || bestScore < 3) return (value) => value
+
+  const decoder = new TextDecoder(bestEncoding, { fatal: true })
+  return (value) => {
+    if (typeof value !== 'string' || !looksLikeLegacyMojibake(value)) return value
+    const bytes = legacyBytes(value)
+    if (!bytes) return value
+    try {
+      return decoder.decode(bytes)
+    } catch {
+      return value
+    }
+  }
+}
+
 interface FileInspection extends Partial<LibraryEntry> {
   trackName?: string
+}
+
+interface DifficultyNoteGroups {
+  groups: Map<number, Set<number>>
+  firstTick: number
+  lastTick: number
+}
+
+function difficultyNoteGroups(): DifficultyNoteGroups {
+  return {
+    groups: new Map(),
+    firstTick: Number.POSITIVE_INFINITY,
+    lastTick: 0
+  }
+}
+
+function addDifficultyNote(
+  state: DifficultyNoteGroups,
+  tick: number,
+  midi: number,
+  endTick: number
+): void {
+  if (!Number.isFinite(midi) || midi <= 0) return
+  let pitches = state.groups.get(tick)
+  if (!pitches) {
+    pitches = new Set()
+    state.groups.set(tick, pitches)
+  }
+  pitches.add(Math.round(midi))
+  state.firstTick = Math.min(state.firstTick, tick)
+  state.lastTick = Math.max(state.lastTick, endTick)
+}
+
+function difficultyFromGroups(
+  state: DifficultyNoteGroups,
+  durationSeconds: number
+): DifficultyResult {
+  let noteCount = 0
+  let chordEventCount = 0
+  let totalChordNotes = 0
+
+  for (const pitches of state.groups.values()) {
+    noteCount += pitches.size
+    if (pitches.size >= 2) {
+      chordEventCount++
+      totalChordNotes += pitches.size
+    }
+  }
+
+  return computeDifficulty({
+    noteCount,
+    eventCount: state.groups.size,
+    chordEventCount,
+    totalChordNotes,
+    durationSeconds
+  })
+}
+
+function difficultyFromMidi(midi: Midi): DifficultyResult {
+  const ppq = midi.header.ppq
+  const grid = Math.max(1, Math.round(ppq / 4))
+  const bpm = midi.header.tempos[0]?.bpm ?? 120
+  const state = difficultyNoteGroups()
+
+  for (const track of midi.tracks) {
+    if (track.channel === 9) continue
+    for (const note of track.notes) {
+      const tick = Math.max(0, Math.round(note.ticks / grid) * grid)
+      const endTick = tick + Math.max(grid, Math.round(note.durationTicks / grid) * grid)
+      addDifficultyNote(state, tick, note.midi, endTick)
+    }
+  }
+
+  const activeTicks = state.lastTick - state.firstTick
+  const durationSeconds =
+    Number.isFinite(state.firstTick) && activeTicks > 0
+      ? (activeTicks / ppq) * (60 / bpm)
+      : 0
+  return difficultyFromGroups(state, durationSeconds)
 }
 
 function inspectGuitarPro(data: Uint8Array): FileInspection {
@@ -139,34 +313,57 @@ function inspectGuitarPro(data: Uint8Array): FileInspection {
   const masterBars = score.masterBars
   if (masterBars.length === 0) throw new Error('This Guitar Pro file has no bars.')
 
+  const decodeLegacy = repairLegacyGpStrings([
+    score.title,
+    score.subTitle,
+    score.artist,
+    score.album,
+    ...score.tracks.map((track) => track.name)
+  ])
+
   let noteCount = 0
-  let trackCount = 0
   let capo = 0
   let trackName: string | undefined
+  let hasPositionInfo = false
+  const difficultyState = difficultyNoteGroups()
 
   for (const track of score.tracks) {
     let trackNotes = 0
     let trackCapo = 0
+    let trackHasPositionInfo = false
     for (const staff of track.staves) {
       if (
         !trackName &&
         staff.bars.some((bar) => bar.voices.some((voice) => voice.beats.length > 0))
       ) {
-        trackName = track.name
+        trackName = decodeLegacy(track.name)
       }
+      if (staff.chords && staff.chords.size > 0) trackHasPositionInfo = true
       trackCapo = Math.max(trackCapo, staff.capo ?? 0)
       for (const bar of staff.bars) {
+        const masterBar = bar.masterBar
+        if (!masterBar) continue
         for (const voice of bar.voices) {
           for (const beat of voice.beats) {
-            trackNotes += beat.notes.filter((note) => !note.isPercussion && !note.isDead).length
+            const playable = beat.notes.filter((note) => !note.isPercussion && !note.isDead)
+            trackNotes += playable.length
+            if (playable.length === 0 || beat.graceType) continue
+
+            const tick = masterBar.start + beat.playbackStart
+            const endTick = tick + Math.max(1, beat.playbackDuration)
+            difficultyState.lastTick = Math.max(difficultyState.lastTick, endTick)
+            for (const note of playable) {
+              if (note.isTieDestination) continue
+              addDifficultyNote(difficultyState, tick, note.realValue, endTick)
+            }
           }
         }
       }
     }
     if (trackNotes > 0) {
-      trackCount++
       noteCount += trackNotes
       capo = trackCapo
+      hasPositionInfo = trackHasPositionInfo
       break
     }
   }
@@ -178,6 +375,12 @@ function inspectGuitarPro(data: Uint8Array): FileInspection {
   const endTicks = last.start + last.calculateDuration()
   const bpm = Math.round((score.tempo || first.tempoAutomations[0]?.value || 120) * 10) / 10
   const duration = Math.round(((endTicks / 960) * (60 / bpm)) * 10) / 10
+  const activeTicks = difficultyState.lastTick - difficultyState.firstTick
+  const difficultySeconds =
+    Number.isFinite(difficultyState.firstTick) && activeTicks > 0
+      ? (activeTicks / 960) * (60 / bpm)
+      : 0
+  const difficulty = difficultyFromGroups(difficultyState, difficultySeconds)
   const keyName = GP_KEY_NAMES[first.keySignature] ?? 'C'
   const scale = first.keySignatureType === 1 ? 'minor' : 'major'
   const timeSignature = `${first.timeSignatureNumerator}/${first.timeSignatureDenominator}`
@@ -188,7 +391,8 @@ function inspectGuitarPro(data: Uint8Array): FileInspection {
     key: `${keyName} ${scale}`,
     timeSignature,
     noteCount,
-    trackCount,
+    difficultyStars: difficulty.stars,
+    hasPositionInfo,
     instrumentHint: 'guitar',
     format: 'guitarPro',
     capo,
@@ -216,6 +420,8 @@ async function inspectMidi(filePath: string): Promise<Partial<LibraryEntry>> {
     key: formatKey(midi),
     timeSignature: formatMeter(midi),
     noteCount,
+    difficultyStars: difficultyFromMidi(midi).stars,
+    hasPositionInfo: false,
     instrumentHint,
     format: 'midi'
   }
@@ -235,13 +441,6 @@ function stripLibraryName(fileName: string): string {
     title = title.replace(/\.(mid|midi|gp|gpx|gp3|gp4|gp5)$/i, '')
   }
   return title.trim() || fileName
-}
-
-function inferDifficulty(duration?: number): LibraryEntry['difficulty'] {
-  if (!duration) return 'Intermediate'
-  if (duration < 75) return 'Beginner'
-  if (duration > 210) return 'Advanced'
-  return 'Intermediate'
 }
 
 function candidateMidiFolders(): string[] {
@@ -319,20 +518,62 @@ function folderInfo(folder: string, count: number): MidiFolderInfo {
   }
 }
 
+const demoDifficultyCache = new Map<string, DifficultyResult>()
+
+async function demoDifficulty(file: string): Promise<DifficultyResult | null> {
+  const cached = demoDifficultyCache.get(file)
+  if (cached) return cached
+  try {
+    const data = await fs.readFile(join(demosDir(), file))
+    const result = difficultyFromMidi(new Midi(new Uint8Array(data)))
+    demoDifficultyCache.set(file, result)
+    return result
+  } catch {
+    return null
+  }
+}
+
+async function ensureMetadata(entry: LibraryEntry): Promise<LibraryEntry> {
+  if (entry.difficultyStars && entry.hasPositionInfo !== undefined) return entry
+
+  const filePath =
+    entry.autoSynced && entry.sourcePath
+      ? entry.sourcePath
+      : storedImportPath(entry.id, entry.fileName)
+  if (!existsSync(filePath)) return entry
+
+  try {
+    const inspection = await inspectFile(filePath)
+    return {
+      ...entry,
+      difficultyStars: inspection.difficultyStars ?? entry.difficultyStars,
+      hasPositionInfo: inspection.hasPositionInfo ?? entry.hasPositionInfo ?? false
+    }
+  } catch {
+    return entry
+  }
+}
+
 async function buildLibraryEntries(store: StoredLibrary): Promise<LibraryEntry[]> {
   const demos = await readDemoManifest()
-  const demoEntries: LibraryEntry[] = demos.map((demo) => ({
-    id: demo.id,
-    kind: 'demo',
-    title: demo.title,
-    subtitle: demo.subtitle,
-    difficulty: demo.difficulty,
-    description: demo.description,
-    bpm: demo.bpm,
-    key: demo.key,
-    timeSignature: demo.timeSignature,
-    instrumentHint: 'guitar'
-  }))
+  const demoEntries: LibraryEntry[] = await Promise.all(
+    demos.map(async (demo): Promise<LibraryEntry> => ({
+      id: demo.id,
+      kind: 'demo',
+      title: demo.title,
+      subtitle: demo.subtitle,
+      difficultyStars: (await demoDifficulty(demo.file))?.stars,
+      description: demo.description,
+      bpm: demo.bpm,
+      key: demo.key,
+      timeSignature: demo.timeSignature,
+      format: 'midi',
+      hasPositionInfo: false,
+      instrumentHint: 'guitar'
+    }))
+  )
+
+  store.imports = await Promise.all(store.imports.map(ensureMetadata))
   return [...demoEntries, ...store.imports]
 }
 
@@ -351,7 +592,14 @@ async function syncMidiFolder(): Promise<LibrarySyncResult> {
     try {
       const stat = await fs.stat(filePath)
       const prior = priorByPath.get(filePath)
-      if (prior && prior.fileSize === stat.size && prior.fileMtimeMs === stat.mtimeMs) {
+      if (
+        prior &&
+        prior.difficultyStars &&
+        prior.hasPositionInfo !== undefined &&
+        prior.metadataVersion === LIBRARY_METADATA_VERSION &&
+        prior.fileSize === stat.size &&
+        prior.fileMtimeMs === stat.mtimeMs
+      ) {
         folderEntries.push(prior)
         priorByPath.delete(filePath)
         continue
@@ -371,12 +619,12 @@ async function syncMidiFolder(): Promise<LibrarySyncResult> {
         fileName: basename(filePath),
         sourcePath: filePath,
         autoSynced: true,
+        metadataVersion: LIBRARY_METADATA_VERSION,
         fileSize: stat.size,
         fileMtimeMs: stat.mtimeMs,
         importedAt: prior?.importedAt ?? Date.now(),
-        difficulty: prior?.difficulty ?? inferDifficulty(info.duration),
         description: isGuitarPro
-          ? 'Guitar Pro arrangement with its authored tab, tuning and capo. Scanned from your library folder.'
+          ? ''
           : 'Scanned from your MIDI folder on startup. Drop a .mid file into the folder to add it to the library.',
         ...info
       })
@@ -389,10 +637,11 @@ async function syncMidiFolder(): Promise<LibrarySyncResult> {
   const manualImports = store.imports.filter((entry) => !entry.autoSynced)
   store.imports = [...manualImports, ...folderEntries]
   store.midiFolder = folder
+  const entries = await buildLibraryEntries(store)
   await writeStore(store)
 
   return {
-    entries: await buildLibraryEntries(store),
+    entries,
     folder: folderInfo(folder, folderEntries.length)
   }
 }
@@ -427,10 +676,8 @@ async function importMidiFile(filePath: string): Promise<LibraryEntry> {
       : 'Imported MIDI',
     fileName: basename(filePath),
     importedAt: Date.now(),
-    difficulty: 'Intermediate',
-    description: isGuitarPro
-      ? 'Your imported Guitar Pro arrangement with its authored tab, tuning and capo.'
-      : 'Your imported MIDI arrangement.',
+    metadataVersion: LIBRARY_METADATA_VERSION,
+    description: isGuitarPro ? '' : 'Your imported MIDI arrangement.',
     ...info
   }
 
@@ -448,7 +695,12 @@ function registerIpc(): void {
         ? existsSync(entry.sourcePath)
         : existsSync(storedImportPath(entry.id, entry.fileName))
     )
-    return buildLibraryEntries(store)
+    const missingMetadata = store.imports.some(
+      (entry) => !entry.difficultyStars || entry.hasPositionInfo === undefined
+    )
+    const entries = await buildLibraryEntries(store)
+    if (missingMetadata) await writeStore(store)
+    return entries
   })
 
   ipcMain.handle('library:read', async (_event, id: string): Promise<Uint8Array> => {

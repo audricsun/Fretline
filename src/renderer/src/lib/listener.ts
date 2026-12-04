@@ -153,10 +153,24 @@ export class GuitarListener {
       }
     }
 
+    // The panel may have been closed while the permission prompt was open.
+    if (!this.running) {
+      this.stream?.getTracks().forEach((track) => track.stop())
+      this.stream = null
+      return
+    }
+
     try {
       const context = new AudioContext({ latencyHint: 'interactive' })
       this.context = context
       await context.resume()
+      if (!this.running) {
+        await context.close().catch(() => undefined)
+        this.context = null
+        this.stream?.getTracks().forEach((track) => track.stop())
+        this.stream = null
+        return
+      }
       const source = context.createMediaStreamSource(this.stream)
       const analyser = context.createAnalyser()
       analyser.fftSize = 8192

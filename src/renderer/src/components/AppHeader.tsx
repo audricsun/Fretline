@@ -1,6 +1,7 @@
 import {
   FileMusic,
   Headphones,
+  Heart,
   Library,
   Palette,
   Radio,
@@ -10,9 +11,12 @@ import type { LibraryEntry } from '../../../shared/types'
 import { SOUND_LABELS, type SoundName } from '../lib/sample-maps'
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from '../lib/theme'
 import type { Score } from '../lib/score'
+import { StarRating } from './StarRating'
 
 interface AppHeaderProps {
   entry: LibraryEntry | null
+  liked: boolean
+  onToggleFavorite: () => void
   score: Score | null
   isPlaying: boolean
   listenMode: boolean
@@ -37,6 +41,8 @@ const MINOR_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 
 
 export function AppHeader({
   entry,
+  liked,
+  onToggleFavorite,
   score,
   isPlaying,
   listenMode,
@@ -61,14 +67,32 @@ export function AppHeader({
   return (
     <header className="app-header">
       <div className="app-header__main">
-        <h1>{entry?.title ?? 'Fretline'}</h1>
-        <p className="app-header__description">
-          {entry?.description ??
-            'A calm place to read, hear and play. Pick a study and let the notation wait for you.'}
-        </p>
+        <div className="app-header__title-row">
+          <h1>{entry?.title ?? 'Fretline'}</h1>
+          {entry ? (
+            <button
+              type="button"
+              className={`title-like ${liked ? 'is-liked' : ''}`}
+              onClick={onToggleFavorite}
+              aria-pressed={liked}
+              aria-label={liked ? `Remove ${entry.title} from liked tracks` : `Add ${entry.title} to liked tracks`}
+              title={liked ? 'Remove from liked' : 'Add to liked'}
+            >
+              <Heart size={17} strokeWidth={1.9} fill={liked ? 'currentColor' : 'none'} />
+            </button>
+          ) : null}
+        </div>
+        {!entry || entry.description ? (
+          <p className="app-header__description">
+            {entry?.description ??
+              'A calm place to read, hear and play. Pick a study and let the notation wait for you.'}
+          </p>
+        ) : null}
         <div className="meta-chips">
-          {entry?.difficulty ? (
-            <span className={`chip chip--${entry.difficulty.toLowerCase()}`}>{entry.difficulty}</span>
+          {entry?.difficultyStars ? (
+            <span className="chip chip--stars">
+              <StarRating stars={entry.difficultyStars} size={11} />
+            </span>
           ) : null}
           {bpm ? (
             <span className="chip">
@@ -145,11 +169,6 @@ export function AppHeader({
           {entry?.format === 'guitarPro' ? (
             <span className="chip chip--import">
               <FileMusic size={11} /> Guitar Pro
-            </span>
-          ) : null}
-          {entry?.kind === 'import' ? (
-            <span className="chip chip--import">
-              <FileMusic size={11} /> Imported
             </span>
           ) : null}
           {listenMode ? (

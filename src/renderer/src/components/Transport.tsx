@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import {
+  Guitar,
   LoaderCircle,
   Mic,
   Pause,
@@ -13,6 +14,7 @@ import {
 import type { Score } from '../lib/score'
 import type { LoopRange } from '../lib/audio'
 import { formatTime } from '../lib/format'
+import { TunerPanel } from './TunerPanel'
 
 interface TransportProps {
   score: Score | null
@@ -25,6 +27,7 @@ interface TransportProps {
   loopEnabled: boolean
   loopRange: LoopRange | null
   listenMode: boolean
+  tunerOpen: boolean
   onTogglePlay: () => void
   onStop: () => void
   onSeek: (seconds: number) => void
@@ -33,6 +36,7 @@ interface TransportProps {
   onToggleMetronome: () => void
   onToggleLoop: () => void
   onToggleListen: () => void
+  onToggleTuner: () => void
 }
 
 export function Transport({
@@ -46,6 +50,7 @@ export function Transport({
   loopEnabled,
   loopRange,
   listenMode,
+  tunerOpen,
   onTogglePlay,
   onStop,
   onSeek,
@@ -53,13 +58,31 @@ export function Transport({
   onVolumeChange,
   onToggleMetronome,
   onToggleLoop,
-  onToggleListen
+  onToggleListen,
+  onToggleTuner
 }: TransportProps): React.JSX.Element {
   const barRef = useRef<HTMLDivElement | null>(null)
+  const tunerRef = useRef<HTMLDivElement | null>(null)
   const draggingRef = useRef(false)
   const duration = score?.duration ?? 0
   const progress = duration > 0 ? Math.min(1, Math.max(0, playhead / duration)) : 0
   const effectiveBpm = score ? Math.round(score.bpm * speed) : 0
+
+  useEffect(() => {
+    if (!tunerOpen) return
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (!tunerRef.current?.contains(event.target as Node)) onToggleTuner()
+    }
+    const handleKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onToggleTuner()
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [onToggleTuner, tunerOpen])
 
   const seekFromClientX = (clientX: number): void => {
     const element = barRef.current
@@ -73,7 +96,7 @@ export function Transport({
   const loopWidth = loopRange && duration > 0 ? ((loopRange.end - loopRange.start) / duration) * 100 : 0
 
   return (
-    <footer className="transport">
+    <footer className={`transport ${tunerOpen ? 'has-tuner' : ''}`}>
       <div
         className="transport-progress"
         ref={barRef}
@@ -201,6 +224,20 @@ export function Transport({
             <Timer size={16} />
             <span>Click</span>
           </button>
+
+          <div className="tuner-control" ref={tunerRef}>
+            <button
+              type="button"
+              className={`transport-toggle ${tunerOpen ? 'is-active' : ''}`}
+              onClick={onToggleTuner}
+              title="Tuner"
+              aria-pressed={tunerOpen}
+            >
+              <Guitar size={16} />
+              <span>Tune</span>
+            </button>
+            {tunerOpen ? <TunerPanel onClose={onToggleTuner} /> : null}
+          </div>
 
           <div className="volume-control">
             <button

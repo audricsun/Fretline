@@ -1,0 +1,1080 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { LibraryEntry, MidiFolderInfo } from '../../shared/types'
+import { GuitarAudio, type LoopRange } from './lib/audio'
+import { SOUND_LABELS, type SoundName } from './lib/sample-maps'
+import { THEME_NAMES, type ThemeName } from './lib/theme'
+import {
+  lineScore,
+  parseScore,
+  type KeySelection,
+  type Score,
+  type ScoreEvent
+} from './lib/score'
+import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
+import { AppHeader } from './components/AppHeader'
+import { Sidebar } from './components/Sidebar'
+import { ScoreView } from './components/ScoreView'
+import { ListenBar } from './components/ListenBar'
+import { Transport } from './components/Transport'
+import { LoaderCircle } from 'lucide-react'
+
+function cleanError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message
+    .replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/, '')
+    .replace(/^Error:\s*/, '')
+}
+
+function readStoredNumber(key: string, fallback: number): number {
+  const raw = window.localStorage.getItem(key)
+  if (raw === null) return fallback
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : fallback
+}
+
+function readStoredBoolean(key: string, fallback: boolean): boolean {
+  const value = window.localStorage.getItem(key)
+  if (value === null) return fallback
+  return value === 'true'
+}
+
+function readStoredString(key: string, fallback: string): string {
+  return window.localStorage.getItem(key) ?? fallback
+}
+
+type Arrangement = 'full' | 'line'
+
+const SOUND_NAMES: SoundName[] = ['steel', 'nylon', 'bass', 'ukulele', 'piano']
+
+function isSoundName(value: string): value is SoundName {
+  return SOUND_NAMES.includes(value as SoundName)
+}
+
+function tabModeForSound(sound: SoundName): 'guitar' | 'ukulele' {
+  return sound === 'ukulele' ? 'ukulele' : 'guitar'
+}
+
+interface TrackSettings {
+  targetKey: KeySelection | null
+  octaveShift: number
+}
+
+function trackSettingsStorageKey(id: string): string {
+  return `fretline:v1:track-settings:${id}`
+}
+
+function readTrackSettings(id: string): TrackSettings | null {
+  try {
+    const raw = window.localStorage.getItem(trackSettingsStorageKey(id))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as TrackSettings
+    const targetKey = parsed.targetKey
+    const validTarget =
+      targetKey &&
+      typeof targetKey.key === 'string' &&
+      (targetKey.scale === 'major' || targetKey.scale === 'minor')
+        ? { key: targetKey.key, scale: targetKey.scale }
+        : null
+    const octaveShift = Number(parsed.octaveShift)
+    return {
+      targetKey: validTarget,
+      octaveShift: Number.isFinite(octaveShift)
+        ? Math.max(-4, Math.min(0, Math.round(octaveShift)))
+        : 0
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeTrackSettings(id: string, settings: TrackSettings): void {
+  window.localStorage.setItem(trackSettingsStorageKey(id), JSON.stringify(settings))
+}
+
+function clearTrackSettings(id: string): void {
+  window.localStorage.removeItem(trackSettingsStorageKey(id))
+}
+
+export default function App(): React.JSX.Element {
+  const [audio] = useState(() => new GuitarAudio())
+  const [entries, setEntries] = useState<LibraryEntry[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [score, setScore] = useState<Score | null>(null)
+  const [loadingLibrary, setLoadingLibrary] = useState(true)
+  const [loadingScore, setLoadingScore] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [folderInfo, setFolderInfo] = useState<MidiFolderInfo | null>(null)
+  const [syncingFolder, setSyncingFolder] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [playhead, setPlayhead] = useState(0)
+  const [speed, setSpeed] = useState(() =>
+    Math.min(1.5, Math.max(0.5, readStoredNumber('fretline:v2:speed', 1)))
+  )
+  const [volume, setVolume] = useState(() =>
+    Math.min(1, Math.max(0, readStoredNumber('fretline:v2:volume', 0.8)))
+  )
+  const [metronome, setMetronome] = useState(() => readStoredBoolean('fretline:v2:metronome', false))
+  const [instrument, setInstrument] = useState<SoundName>(() => {
+    const chosen = readStoredBoolean('fretline:v4:instrument-chosen', false)
+    const stored = readStoredString('fretline:v4:instrument', 'steel')
+    if (stored === 'guitar') return 'steel'
+    return chosen && isSoundName(stored) ? stored : 'steel'
+  })
+  const [audioPreparing, setAudioPreparing] = useState(true)
+  const [arrangement, setArrangement] = useState<Arrangement>(() => {
+    const chosen = readStoredBoolean('fretline:v4:arrangement-chosen', false)
+    const stored = readStoredString('fretline:v4:arrangement', 'full')
+    return chosen && stored === 'line' ? 'line' : 'full'
+  })
+  const [targetKey, setTargetKey] = useState<KeySelection | null>(null)
+  const [sourceKeyLabel, setSourceKeyLabel] = useState('Original key')
+  const [loopEnabled, setLoopEnabled] = useState(false)
+  const [loopRange, setLoopRange] = useState<LoopRange | null>(null)
+  const [loopSelection, setLoopSelection] = useState<number[]>([])
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [zoom, setZoom] = useState(() =>
+    Math.min(1.2, Math.max(0.7, readStoredNumber('fretline:v1:score-zoom', 0.85)))
+  )
+  const [tabTextScale, setTabTextScale] = useState(() =>
+    Math.min(1.8, Math.max(0.8, readStoredNumber('fretline:v1:tab-text-scale', 1.15)))
+  )
+  const [theme, setTheme] = useState<ThemeName>(() => {
+    const stored = readStoredString('fretline:v1:theme', 'classical')
+    return THEME_NAMES.includes(stored as ThemeName) ? (stored as ThemeName) : 'classical'
+  })
+
+  const [listenMode, setListenMode] = useState(false)
+  const [practiceIndex, setPracticeIndex] = useState(0)
+  const [practiceLoop, setPracticeLoop] = useState(true)
+  const [practiceComplete, setPracticeComplete] = useState(false)
+
+  const loadTokenRef = useRef(0)
+  const toastTimerRef = useRef<number | null>(null)
+  const dragDepthRef = useRef(0)
+  const currentTrackRef = useRef<{ bytes: Uint8Array; entry: LibraryEntry } | null>(null)
+  const fullScoreRef = useRef<Score | null>(null)
+  const arrangementChosenRef = useRef(
+    readStoredBoolean('fretline:v4:arrangement-chosen', false)
+  )
+
+  const selectedEntry = useMemo(
+    () => entries.find((entry) => entry.id === selectedId) ?? null,
+    [entries, selectedId]
+  )
+
+  const showToast = useCallback((message: string) => {
+    setToast(message)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3600)
+  }, [])
+
+  const loadEntry = useCallback(
+    async (entry: LibraryEntry) => {
+      const token = ++loadTokenRef.current
+      setSelectedId(entry.id)
+      setLoadingScore(true)
+      setError(null)
+      setListenMode(false)
+      setPracticeComplete(false)
+      setPracticeIndex(0)
+      setLoopEnabled(false)
+      setLoopRange(null)
+      setLoopSelection([])
+      setPlayhead(0)
+      setIsPlaying(false)
+      audio.pause()
+      audio.setLoop(null)
+
+      try {
+        const bytes = await window.api.library.read(entry.id)
+        if (loadTokenRef.current !== token) return
+        currentTrackRef.current = { bytes, entry }
+        const baseScore = parseScore(bytes, {
+          title: entry.title,
+          fileName: entry.fileName,
+          keyLabel: entry.key,
+          tabMode: tabModeForSound(instrument)
+        })
+        const saved = readTrackSettings(entry.id)
+        const savedTargetKey = saved?.targetKey ?? null
+        const savedOctaveShift = saved?.octaveShift ?? 0
+        let parsed = baseScore
+        if (savedTargetKey || savedOctaveShift !== 0) {
+          try {
+            parsed = parseScore(bytes, {
+              title: entry.title,
+              fileName: entry.fileName,
+              keyLabel: entry.key,
+              targetKey: savedTargetKey ?? undefined,
+              octaveShift: savedOctaveShift,
+              tabMode: tabModeForSound(instrument)
+            })
+          } catch {
+            parsed = baseScore
+          }
+        }
+        if (loadTokenRef.current !== token) return
+        setTargetKey(savedTargetKey)
+        setSourceKeyLabel(baseScore.key.label)
+        const mode: Arrangement = arrangementChosenRef.current ? arrangement : 'full'
+        setArrangement(mode)
+
+        const initialScore = mode === 'line' ? lineScore(parsed) : parsed
+
+        fullScoreRef.current = parsed
+        setScore(initialScore)
+        audio.load(initialScore)
+        audio.setSpeed(speed)
+        audio.setVolume(volume)
+        audio.setMetronome(metronome)
+        setPlayhead(0)
+        setPracticeIndex(0)
+      } catch (loadError) {
+        if (loadTokenRef.current !== token) return
+        setScore(null)
+        setError(cleanError(loadError))
+      } finally {
+        if (loadTokenRef.current === token) setLoadingScore(false)
+      }
+    },
+    [arrangement, audio, instrument, metronome, speed, volume]
+  )
+
+  const refreshLibrary = useCallback(async (): Promise<LibraryEntry[]> => {
+    const list = await window.api.library.list()
+    setEntries(list)
+    return list
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const boot = async (): Promise<void> => {
+      try {
+        if (!window.api) throw new Error('Fretline must be opened through its desktop shell.')
+
+        let list: LibraryEntry[] = []
+        try {
+          // Scan the auto-detected music folder before showing the library.
+          const result = await window.api.library.rescan()
+          if (cancelled) return
+          list = result.entries
+          setEntries(result.entries)
+          setFolderInfo(result.folder)
+        } catch (syncError) {
+          console.warn('Library folder scan failed, falling back to the saved library.', syncError)
+          const [fallbackList, fallbackFolder] = await Promise.all([
+            window.api.library.list(),
+            window.api.library.folder().catch(() => null)
+          ])
+          if (cancelled) return
+          list = fallbackList
+          setEntries(fallbackList)
+          setFolderInfo(fallbackFolder)
+        }
+
+        setLoadingLibrary(false)
+        // Prefer the newest track from the user's folder; otherwise use the first study.
+        const newestFolderTrack = [...list]
+          .filter((entry) => entry.autoSynced)
+          .sort(
+            (a, b) =>
+              (b.fileMtimeMs ?? b.importedAt ?? 0) - (a.fileMtimeMs ?? a.importedAt ?? 0)
+          )[0]
+        const preferred = newestFolderTrack ?? list[0]
+        if (preferred) await loadEntry(preferred)
+      } catch (bootError) {
+        if (cancelled) return
+        setError(cleanError(bootError))
+        setLoadingLibrary(false)
+      }
+    }
+    void boot()
+    return () => {
+      cancelled = true
+    }
+    // The library is intentionally bootstrapped once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    audio.setSpeed(speed)
+    window.localStorage.setItem('fretline:v2:speed', String(speed))
+  }, [audio, speed])
+
+  useEffect(() => {
+    audio.setVolume(volume)
+    window.localStorage.setItem('fretline:v2:volume', String(volume))
+  }, [audio, volume])
+
+  useEffect(() => {
+    audio.setMetronome(metronome)
+    window.localStorage.setItem('fretline:v2:metronome', String(metronome))
+  }, [audio, metronome])
+
+  useEffect(() => {
+    audio.setInstrument(instrument)
+    window.localStorage.setItem('fretline:v4:instrument', instrument)
+  }, [audio, instrument])
+
+  useEffect(() => {
+    window.localStorage.setItem('fretline:v4:arrangement', arrangement)
+  }, [arrangement])
+
+  useEffect(() => {
+    window.localStorage.setItem('fretline:v1:score-zoom', String(zoom))
+  }, [zoom])
+
+  useEffect(() => {
+    window.localStorage.setItem('fretline:v1:tab-text-scale', String(tabTextScale))
+  }, [tabTextScale])
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('fretline:v1:theme', theme)
+  }, [theme])
+
+  useEffect(() => {
+    let cancelled = false
+    setAudioPreparing(true)
+    void audio
+      .init()
+      .then(() => {
+        if (!cancelled) setAudioPreparing(false)
+      })
+      .catch((instrumentError) => {
+        if (cancelled) return
+        setAudioPreparing(false)
+        showToast(cleanError(instrumentError))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [audio, showToast])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+      audio.dispose()
+    }
+  }, [audio])
+
+  useEffect(() => {
+    if (!isPlaying) return
+    let frame = 0
+    let lastPaint = 0
+    const tick = (timestamp: number): void => {
+      const position = audio.getPosition()
+      if (timestamp - lastPaint > 28) {
+        setPlayhead(position)
+        lastPaint = timestamp
+      }
+      if (!loopEnabled && score && position >= score.duration - 0.03) {
+        audio.pause()
+        audio.seek(score.duration)
+        setPlayhead(score.duration)
+        setIsPlaying(false)
+        return
+      }
+      frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(frame)
+  }, [audio, isPlaying, loopEnabled, score])
+
+  useEffect(() => {
+    if (!listenMode || !score) return
+    const target = score.events[practiceIndex]
+    if (!target) return
+    setPlayhead(target.startTime)
+    audio.seek(target.startTime)
+  }, [audio, listenMode, practiceIndex, score])
+
+  const togglePlay = useCallback(async (): Promise<void> => {
+    if (!score) return
+    if (isPlaying) {
+      audio.pause()
+      setIsPlaying(false)
+      return
+    }
+    if (listenMode) {
+      setListenMode(false)
+      setPracticeComplete(false)
+    }
+    try {
+      setAudioPreparing(true)
+      await audio.play()
+      setIsPlaying(true)
+    } catch (playError) {
+      showToast(cleanError(playError))
+    } finally {
+      setAudioPreparing(false)
+    }
+  }, [audio, isPlaying, listenMode, score, showToast])
+
+  const handleSeek = useCallback(
+    (seconds: number) => {
+      if (!score) return
+      let target = Math.max(0, Math.min(score.duration, seconds))
+      if (loopEnabled && loopRange) {
+        target = Math.max(loopRange.start, Math.min(loopRange.end - 0.01, target))
+      }
+      const position = audio.seek(target)
+      setPlayhead(position)
+      if (listenMode) {
+        setPracticeIndex(findEventIndexAtOrAfter(score, position))
+        setPracticeComplete(false)
+      }
+    },
+    [audio, listenMode, loopEnabled, loopRange, score]
+  )
+
+  const disableLoop = useCallback(() => {
+    setLoopEnabled(false)
+    setLoopRange(null)
+    setLoopSelection([])
+    audio.setLoop(null)
+  }, [audio])
+
+  const applyLoopSelection = useCallback(
+    (measureIndices: number[], seekMeasureIndex?: number) => {
+      if (!score) return
+      const valid = Array.from(new Set(measureIndices))
+        .filter((index) => Boolean(score.measures[index]))
+        .sort((a, b) => a - b)
+      if (valid.length === 0) {
+        disableLoop()
+        return
+      }
+
+      const first = score.measures[valid[0]]
+      const last = score.measures[valid[valid.length - 1]]
+      const range = { start: first.startTime, end: last.endTime }
+
+      setLoopSelection(valid)
+      setLoopRange(range)
+      setLoopEnabled(true)
+      audio.setLoop(range)
+
+      const seekTarget =
+        seekMeasureIndex !== undefined ? score.measures[seekMeasureIndex] : null
+      if (seekTarget) {
+        const position = audio.seek(seekTarget.startTime)
+        setPlayhead(position)
+      }
+
+      const practiceMeasure =
+        seekTarget ?? score.measures[measureIndexAt(score, playhead)]
+      const firstEvent = practiceMeasure?.events[0]
+      if (listenMode && firstEvent) {
+        setPracticeIndex(firstEvent.index)
+        setPracticeComplete(false)
+      }
+    },
+    [audio, disableLoop, listenMode, playhead, score]
+  )
+
+  const enableLoopForMeasure = useCallback(
+    (measureIndex: number, seekToMeasure = false) => {
+      if (!score) return
+      const measure = score.measures[measureIndex]
+      if (!measure) return
+      applyLoopSelection(
+        [measureIndex],
+        seekToMeasure ? measureIndex : undefined
+      )
+    },
+    [applyLoopSelection, score]
+  )
+
+  const toggleLoopMeasure = useCallback(
+    (measureIndex: number, startNewRound = false) => {
+      if (!score) return
+      const measure = score.measures[measureIndex]
+      if (!measure) return
+      const base = startNewRound ? [] : loopSelection
+      const alreadySelected = base.includes(measureIndex)
+      const next = alreadySelected
+        ? base.filter((index) => index !== measureIndex)
+        : [...base, measureIndex]
+      applyLoopSelection(next, startNewRound || !alreadySelected ? measureIndex : undefined)
+    },
+    [applyLoopSelection, loopSelection, score]
+  )
+
+  const toggleLoop = useCallback(() => {
+    if (!score) return
+    if (loopEnabled) {
+      disableLoop()
+      return
+    }
+    enableLoopForMeasure(measureIndexAt(score, playhead))
+  }, [disableLoop, enableLoopForMeasure, loopEnabled, playhead, score])
+
+  const setListening = useCallback(
+    (enabled: boolean) => {
+      if (!score) return
+      if (!enabled) {
+        setListenMode(false)
+        setPracticeComplete(false)
+        return
+      }
+      if (isPlaying) {
+        audio.pause()
+        setIsPlaying(false)
+      }
+      const index = findEventIndexAtOrAfter(score, playhead)
+      const target = score.events[index]
+      setPracticeIndex(index)
+      setPracticeComplete(false)
+      if (target) {
+        setPlayhead(target.startTime)
+        audio.seek(target.startTime)
+      }
+      setListenMode(true)
+    },
+    [audio, isPlaying, playhead, score]
+  )
+
+  const advancePractice = useCallback(() => {
+    if (!score || score.events.length === 0) return
+    const nextIndex = practiceIndex + 1
+    if (nextIndex < score.events.length) {
+      setPracticeIndex(nextIndex)
+      setPracticeComplete(false)
+    } else if (practiceLoop) {
+      setPracticeIndex(0)
+      setPlayhead(score.events[0].startTime)
+      setPracticeComplete(false)
+    } else {
+      setPracticeComplete(true)
+    }
+  }, [practiceIndex, practiceLoop, score])
+
+  const restartPractice = useCallback(() => {
+    if (!score || score.events.length === 0) return
+    setPracticeIndex(0)
+    setPlayhead(score.events[0].startTime)
+    setPracticeComplete(false)
+  }, [score])
+
+  const previewEvent = useCallback(
+    (event: ScoreEvent) => {
+      void audio
+        .unlock()
+        .then(() => audio.playEvent(event, 0.85))
+        .catch((previewError) => showToast(cleanError(previewError)))
+    },
+    [audio, showToast]
+  )
+
+  const applyDisplayedScore = useCallback(
+    (next: Score) => {
+      audio.pause()
+      audio.setLoop(null)
+      audio.stop()
+      setIsPlaying(false)
+      setListenMode(false)
+      setPracticeComplete(false)
+      setLoopEnabled(false)
+      setLoopRange(null)
+      setLoopSelection([])
+      setPracticeIndex(0)
+      setPlayhead(0)
+      setScore(next)
+      audio.load(next)
+      audio.setSpeed(speed)
+      audio.setVolume(volume)
+      audio.setMetronome(metronome)
+    },
+    [audio, metronome, speed, volume]
+  )
+
+  const changeInstrument = useCallback(
+    (next: SoundName) => {
+      const previous = instrument
+      window.localStorage.setItem('fretline:v4:instrument-chosen', 'true')
+      setInstrument(next)
+
+      const current = currentTrackRef.current
+      if (!current) return
+
+      const previousMode = tabModeForSound(previous)
+      const nextMode = tabModeForSound(next)
+      if (previousMode === nextMode) {
+        showToast(`${SOUND_LABELS[next]} sound.`)
+        return
+      }
+
+      try {
+        const parsed = parseScore(current.bytes, {
+          title: current.entry.title,
+          fileName: current.entry.fileName,
+          keyLabel: current.entry.key,
+          octaveShift: score?.octaveShift ?? 0,
+          targetKey: targetKey ?? undefined,
+          tabMode: nextMode
+        })
+        fullScoreRef.current = parsed
+        const displayed = arrangement === 'line' ? lineScore(parsed) : parsed
+        applyDisplayedScore(displayed)
+        showToast(
+          nextMode === 'ukulele'
+            ? 'Ukulele tab · 4 strings · G C E A.'
+            : 'Guitar tab · 6 strings.'
+        )
+      } catch (soundError) {
+        showToast(cleanError(soundError))
+      }
+    },
+    [applyDisplayedScore, arrangement, instrument, score, showToast, targetKey]
+  )
+
+  const changeOctaveShift = useCallback(
+    (next: number) => {
+      if (!score) return
+      const current = currentTrackRef.current
+      if (!current) return
+      const clamped = Math.max(-4, Math.min(0, Math.round(next)))
+      if (clamped === score.octaveShift) return
+
+      const parsed = parseScore(current.bytes, {
+        title: current.entry.title,
+        fileName: current.entry.fileName,
+        keyLabel: current.entry.key,
+        octaveShift: clamped,
+        targetKey: targetKey ?? undefined,
+        tabMode: tabModeForSound(instrument)
+      })
+      writeTrackSettings(current.entry.id, { targetKey, octaveShift: clamped })
+      fullScoreRef.current = parsed
+      const displayed = arrangement === 'line' ? lineScore(parsed) : parsed
+      applyDisplayedScore(displayed)
+      showToast(`Octave ${clamped > 0 ? '+' : ''}${clamped} · saved for this piece`)
+    },
+    [applyDisplayedScore, arrangement, instrument, score, showToast, targetKey]
+  )
+
+  const toggleArrangement = useCallback(() => {
+    const next: Arrangement = arrangement === 'line' ? 'full' : 'line'
+    arrangementChosenRef.current = true
+    window.localStorage.setItem('fretline:v4:arrangement-chosen', 'true')
+    setArrangement(next)
+
+    const base = fullScoreRef.current
+    if (!base) return
+    const displayed = next === 'line' ? lineScore(base) : base
+    applyDisplayedScore(displayed)
+    showToast(next === 'line' ? 'Single-note guitar line.' : 'Full arrangement.')
+  }, [applyDisplayedScore, arrangement, showToast])
+
+  const chooseKey = useCallback(
+    (value: string) => {
+      const current = currentTrackRef.current
+      if (!current) return
+      const selection: KeySelection | null =
+        value === 'original'
+          ? null
+          : (() => {
+              const [key, scale] = value.split('|')
+              return { key, scale: scale === 'minor' ? 'minor' : 'major' } as KeySelection
+            })()
+      const parsed = parseScore(current.bytes, {
+        title: current.entry.title,
+        fileName: current.entry.fileName,
+        keyLabel: current.entry.key,
+        octaveShift: score?.octaveShift ?? 0,
+        targetKey: selection ?? undefined,
+        tabMode: tabModeForSound(instrument)
+      })
+      writeTrackSettings(current.entry.id, {
+        targetKey: selection,
+        octaveShift: score?.octaveShift ?? 0
+      })
+      fullScoreRef.current = parsed
+      const displayed = arrangement === 'line' ? lineScore(parsed) : parsed
+      applyDisplayedScore(displayed)
+      setTargetKey(selection)
+      showToast(
+        selection ? `Playing in ${selection.key} ${selection.scale}.` : 'Original key restored.'
+      )
+    },
+    [applyDisplayedScore, arrangement, instrument, score, showToast]
+  )
+
+  const resetTrackSettings = useCallback(() => {
+    const current = currentTrackRef.current
+    if (!current) return
+    clearTrackSettings(current.entry.id)
+    const parsed = parseScore(current.bytes, {
+      title: current.entry.title,
+      fileName: current.entry.fileName,
+      keyLabel: current.entry.key,
+      tabMode: tabModeForSound(instrument)
+    })
+    fullScoreRef.current = parsed
+    const displayed = arrangement === 'line' ? lineScore(parsed) : parsed
+    applyDisplayedScore(displayed)
+    setTargetKey(null)
+    setSourceKeyLabel(parsed.key.label)
+    showToast('Key and octave reset to the original.')
+  }, [applyDisplayedScore, arrangement, instrument, showToast])
+
+  const seekMeasure = useCallback(
+    (direction: number) => {
+      if (!score) return
+      const current = measureIndexAt(score, playhead)
+      const next = Math.max(0, Math.min(score.measures.length - 1, current + direction))
+      handleSeek(score.measures[next].startTime)
+    },
+    [handleSeek, playhead, score]
+  )
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
+      if (target.closest('button') && (event.code === 'Space' || event.key === 'Enter')) return
+      if (event.code === 'Space' && !event.repeat) {
+        event.preventDefault()
+        void togglePlay()
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        seekMeasure(-1)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        seekMeasure(1)
+      } else if (event.key.toLowerCase() === 'l') {
+        toggleLoop()
+      } else if (event.key.toLowerCase() === 'm') {
+        setMetronome((value) => !value)
+      } else if (event.key.toLowerCase() === 'f') {
+        if (!event.repeat) setListening(!listenMode)
+      } else if (event.key === '/') {
+        event.preventDefault()
+        setLibraryOpen(true)
+      } else if (event.key === 'Escape' && listenMode) {
+        setListening(false)
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [listenMode, seekMeasure, setListening, toggleLoop, togglePlay])
+
+  useEffect(() => {
+    if (!libraryOpen) return
+    const handleEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setLibraryOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [libraryOpen])
+
+  const importMidi = useCallback(async () => {
+    setImporting(true)
+    try {
+      const entry = await window.api.library.importDialog()
+      if (!entry) return
+      await refreshLibrary()
+      await loadEntry(entry)
+      showToast(`Added “${entry.title}” to your library.`)
+    } catch (importError) {
+      showToast(cleanError(importError))
+    } finally {
+      setImporting(false)
+    }
+  }, [loadEntry, refreshLibrary, showToast])
+
+  const removeEntry = useCallback(
+    async (entry: LibraryEntry) => {
+      if (!window.confirm(`Remove “${entry.title}” from your library?`)) return
+      try {
+        await window.api.library.remove(entry.id)
+        const list = await refreshLibrary()
+        if (selectedId === entry.id) {
+          if (list.length > 0) await loadEntry(list[0])
+          else {
+            setSelectedId(null)
+            setScore(null)
+            audio.unload()
+          }
+        }
+        showToast(`Removed “${entry.title}”.`)
+      } catch (removeError) {
+        showToast(cleanError(removeError))
+      }
+    },
+    [audio, loadEntry, refreshLibrary, selectedId, showToast]
+  )
+
+  const rescanFolder = useCallback(async () => {
+    setSyncingFolder(true)
+    try {
+      const result = await window.api.library.rescan()
+      setEntries(result.entries)
+      setFolderInfo(result.folder)
+      if (!result.entries.some((entry) => entry.id === selectedId)) {
+        const next = result.entries.find((entry) => entry.autoSynced) ?? result.entries[0]
+        if (next) await loadEntry(next)
+      }
+      showToast(
+        result.folder.count === 0
+          ? `No music files found in ${result.folder.name}.`
+          : `Found ${result.folder.count} track${result.folder.count === 1 ? '' : 's'} in ${result.folder.name}.`
+      )
+    } catch (syncError) {
+      showToast(cleanError(syncError))
+    } finally {
+      setSyncingFolder(false)
+    }
+  }, [loadEntry, selectedId, showToast])
+
+  const chooseFolder = useCallback(async () => {
+    setSyncingFolder(true)
+    try {
+      const result = await window.api.library.chooseFolder()
+      if (!result) return
+      setEntries(result.entries)
+      setFolderInfo(result.folder)
+      const next = result.entries.find((entry) => entry.autoSynced) ?? result.entries[0]
+      if (next) await loadEntry(next)
+      showToast(
+        result.folder.count === 0
+          ? `Using ${result.folder.name}. Drop MIDI or Guitar Pro files into it to add tracks.`
+          : `Using ${result.folder.name} · ${result.folder.count} track${result.folder.count === 1 ? '' : 's'}.`
+      )
+    } catch (syncError) {
+      showToast(cleanError(syncError))
+    } finally {
+      setSyncingFolder(false)
+    }
+  }, [loadEntry, showToast])
+
+  const openFolder = useCallback(() => {
+    void window.api.library.openFolder().catch((openError) => showToast(cleanError(openError)))
+  }, [showToast])
+
+  useEffect(() => {
+    const hasFiles = (event: DragEvent): boolean =>
+      Array.from(event.dataTransfer?.types ?? []).includes('Files')
+
+    const handleEnter = (event: DragEvent): void => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      dragDepthRef.current += 1
+      setIsDragging(true)
+    }
+    const handleOver = (event: DragEvent): void => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+    }
+    const handleLeave = (event: DragEvent): void => {
+      if (!hasFiles(event)) return
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+      if (dragDepthRef.current === 0) setIsDragging(false)
+    }
+    const handleDrop = (event: DragEvent): void => {
+      if (!hasFiles(event)) return
+      event.preventDefault()
+      dragDepthRef.current = 0
+      setIsDragging(false)
+      const files = Array.from(event.dataTransfer?.files ?? []).filter((file) =>
+        /\.(mid|midi|gp|gpx|gp3|gp4|gp5)$/i.test(file.name)
+      )
+      if (files.length === 0) {
+        showToast('Drop a MIDI or Guitar Pro file to add it.')
+        return
+      }
+      void (async () => {
+        setImporting(true)
+        let added = 0
+        let lastEntry: LibraryEntry | null = null
+        for (const file of files) {
+          try {
+            const path = window.api.pathForFile(file)
+            if (!path) continue
+            const entry = await window.api.library.importPath(path)
+            lastEntry = entry
+            added++
+          } catch (dropError) {
+            showToast(cleanError(dropError))
+          }
+        }
+        await refreshLibrary()
+        if (lastEntry) await loadEntry(lastEntry)
+        setImporting(false)
+        if (added > 0) {
+          showToast(added === 1 ? 'Track added to your library.' : `${added} tracks added to your library.`)
+        }
+      })()
+    }
+
+    window.addEventListener('dragenter', handleEnter)
+    window.addEventListener('dragover', handleOver)
+    window.addEventListener('dragleave', handleLeave)
+    window.addEventListener('drop', handleDrop)
+    return () => {
+      window.removeEventListener('dragenter', handleEnter)
+      window.removeEventListener('dragover', handleOver)
+      window.removeEventListener('dragleave', handleLeave)
+      window.removeEventListener('drop', handleDrop)
+    }
+  }, [loadEntry, refreshLibrary, showToast])
+
+  if (loadingLibrary) {
+    return (
+      <div className="boot-screen">
+        <div className="boot-mark">
+          <span className="boot-string" />
+          <span className="boot-string" />
+          <span className="boot-string" />
+          <span className="boot-string" />
+          <span className="boot-string" />
+          <span className="boot-string" />
+        </div>
+        <div className="boot-copy">
+          <span className="brand-name">Fretline</span>
+          <span>Opening the practice room</span>
+        </div>
+        <LoaderCircle size={18} className="spin boot-spinner" />
+      </div>
+    )
+  }
+
+  return (
+    <div className={`app-shell ${isDragging ? 'is-dragging' : ''}`}>
+      <main className="workspace">
+        <AppHeader
+          entry={selectedEntry}
+          score={score}
+          isPlaying={isPlaying}
+          listenMode={listenMode}
+          instrument={instrument}
+          theme={theme}
+          arrangement={arrangement}
+          keyValue={targetKey ? `${targetKey.key}|${targetKey.scale}` : 'original'}
+          sourceKeyLabel={sourceKeyLabel}
+          settingsDirty={Boolean(score && (score.octaveShift !== 0 || targetKey))}
+          onKeyChange={chooseKey}
+          onInstrumentChange={changeInstrument}
+          onThemeChange={setTheme}
+          onToggleArrangement={toggleArrangement}
+          onOctaveChange={changeOctaveShift}
+          onResetSettings={resetTrackSettings}
+          onOpenLibrary={() => setLibraryOpen(true)}
+        />
+
+        <div className="workspace-body">
+          <div className="score-column">
+            <ScoreView
+              entry={selectedEntry}
+              score={score}
+              loading={loadingScore}
+              error={error}
+              isPlaying={isPlaying}
+              playhead={playhead}
+              listenMode={listenMode}
+              practiceIndex={practiceIndex}
+              loopRange={loopRange}
+              zoom={zoom}
+              tabTextScale={tabTextScale}
+              onZoomChange={setZoom}
+              onTabTextScaleChange={setTabTextScale}
+              onSeek={handleSeek}
+              onLoopMeasure={toggleLoopMeasure}
+            />
+          </div>
+        </div>
+
+        {listenMode ? (
+          <ListenBar
+            enabled={listenMode}
+            score={score}
+            target={score?.events[practiceIndex] ?? null}
+            practiceIndex={practiceIndex}
+            practiceLoop={practiceLoop}
+            complete={practiceComplete}
+            onToggle={setListening}
+            onToggleLoop={() => setPracticeLoop((value) => !value)}
+            onAdvance={advancePractice}
+            onRestart={restartPractice}
+            onPreview={previewEvent}
+          />
+        ) : null}
+
+        <Transport
+          score={score}
+          isPlaying={isPlaying}
+          preparing={audioPreparing}
+          playhead={playhead}
+          speed={speed}
+          volume={volume}
+          metronome={metronome}
+          loopEnabled={loopEnabled}
+          loopRange={loopRange}
+          listenMode={listenMode}
+          onTogglePlay={() => void togglePlay()}
+          onStop={() => {
+            audio.stop()
+            setIsPlaying(false)
+            setPlayhead(loopRange ? loopRange.start : 0)
+          }}
+          onSeek={handleSeek}
+          onSpeedChange={setSpeed}
+          onVolumeChange={setVolume}
+          onToggleMetronome={() => setMetronome((value) => !value)}
+          onToggleLoop={toggleLoop}
+          onToggleListen={() => setListening(!listenMode)}
+        />
+      </main>
+
+      {libraryOpen ? (
+        <div
+          className="library-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setLibraryOpen(false)
+          }}
+        >
+          <div className="library-dialog" role="dialog" aria-modal="true" aria-label="Music library">
+            <Sidebar
+              entries={entries}
+              selectedId={selectedId}
+              isPlaying={isPlaying}
+              importing={importing}
+              syncingFolder={syncingFolder}
+              folderInfo={folderInfo}
+              onSelect={(entry) => {
+                setLibraryOpen(false)
+                void loadEntry(entry)
+              }}
+              onImport={() => void importMidi()}
+              onRemove={(entry) => void removeEntry(entry)}
+              onRescanFolders={() => void rescanFolder()}
+              onChooseFolder={() => void chooseFolder()}
+              onOpenFolder={openFolder}
+              onClose={() => setLibraryOpen(false)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {isDragging ? (
+        <div className="drop-veil">
+          <div className="drop-card">
+            <span className="drop-card__icon">MIDI · GP</span>
+            <strong>Drop it on the music stand</strong>
+            <span>.mid · .gp · .gpx — Fretline will build the tab</span>
+          </div>
+        </div>
+      ) : null}
+
+      {toast ? <div className="toast">{toast}</div> : null}
+    </div>
+  )
+}

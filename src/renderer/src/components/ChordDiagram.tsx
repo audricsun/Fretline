@@ -1,0 +1,139 @@
+import type { TabPosition } from '../lib/fingering'
+
+interface ChordDiagramProps {
+  positions: TabPosition[]
+  size?: 'sm' | 'lg'
+  mutedStrings?: boolean
+  label?: string
+}
+
+const WIDTH = 96
+const HEIGHT = 118
+const LEFT = 15
+const TOP = 22
+const STRING_GAP = 12.4
+const FRET_GAP = 15
+
+export function ChordDiagram({ positions, size = 'lg', mutedStrings = true, label }: ChordDiagramProps): React.JSX.Element {
+  const byString = new Map<number, number>()
+  positions.forEach((position) => byString.set(position.stringIndex, position.fret))
+
+  const fretted = positions.map((position) => position.fret).filter((fret) => fret > 0)
+  const maxFret = fretted.length ? Math.max(...fretted) : 1
+  const minFret = fretted.length ? Math.min(...fretted) : 1
+  let baseFret = 1
+  if (maxFret > 5) {
+    baseFret = Math.max(1, minFret)
+    while (maxFret > baseFret + 4) baseFret++
+  }
+
+  const barreStrings = fretted.length
+    ? positions
+        .filter((position) => position.fret === minFret)
+        .map((position) => position.stringIndex)
+        .sort((a, b) => a - b)
+    : []
+  const hasBarre =
+    minFret > 0 &&
+    barreStrings.length >= 2 &&
+    barreStrings[barreStrings.length - 1] - barreStrings[0] >= 3
+  const barreStart = hasBarre ? LEFT + barreStrings[0] * STRING_GAP : 0
+  const barreEnd = hasBarre ? LEFT + barreStrings[barreStrings.length - 1] * STRING_GAP : 0
+
+  const dotFor = (fret: number): number => TOP + (fret - baseFret + 0.5) * FRET_GAP
+  const usable = (fret: number): boolean => fret >= baseFret && fret <= baseFret + 4
+
+  return (
+    <svg
+      className={`chord-diagram chord-diagram--${size}`}
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      role="img"
+      aria-label={label ?? 'Guitar chord diagram'}
+    >
+      {label ? <title>{label}</title> : null}
+      <g className="chord-diagram__grid">
+        {Array.from({ length: 6 }, (_, index) => {
+          const x = LEFT + index * STRING_GAP
+          return (
+            <line
+              key={`string-${index}`}
+              x1={x}
+              x2={x}
+              y1={TOP}
+              y2={TOP + FRET_GAP * 5}
+              className="chord-diagram__string"
+            />
+          )
+        })}
+        {Array.from({ length: 6 }, (_, index) => {
+          const y = TOP + index * FRET_GAP
+          const isNut = baseFret === 1 && index === 0
+          return (
+            <line
+              key={`fret-${index}`}
+              x1={LEFT}
+              x2={LEFT + STRING_GAP * 5}
+              y1={y}
+              y2={y}
+              className={isNut ? 'chord-diagram__nut' : 'chord-diagram__fret'}
+            />
+          )
+        })}
+      </g>
+
+      {baseFret > 1 ? (
+        <text x={LEFT - 6} y={TOP + FRET_GAP * 0.5 + 3} textAnchor="end" className="chord-diagram__base">
+          {baseFret}fr
+        </text>
+      ) : null}
+
+      {hasBarre ? (
+        <rect
+          className="chord-diagram__barre"
+          x={barreStart - 6}
+          y={dotFor(minFret) - 4.6}
+          width={barreEnd - barreStart + 12}
+          height={9.2}
+          rx={4.6}
+        />
+      ) : null}
+
+      {Array.from({ length: 6 }, (_, stringIndex) => {
+        const fret = byString.get(stringIndex)
+        const x = LEFT + stringIndex * STRING_GAP
+        if (fret === undefined) {
+          if (!mutedStrings) return null
+          return (
+            <g key={`mute-${stringIndex}`} className="chord-diagram__mute">
+              <line x1={x - 3.5} x2={x + 3.5} y1={TOP - 12} y2={TOP - 5} />
+              <line x1={x - 3.5} x2={x + 3.5} y1={TOP - 5} y2={TOP - 12} />
+            </g>
+          )
+        }
+        if (fret === 0) {
+          return (
+            <circle
+              key={`open-${stringIndex}`}
+              cx={x}
+              cy={TOP - 9}
+              r={4}
+              className="chord-diagram__open"
+            />
+          )
+        }
+        if (!usable(fret)) return null
+        if (hasBarre && fret === minFret) return null
+        return (
+          <g key={`dot-${stringIndex}`} className="chord-diagram__dot-group">
+            <circle cx={x} cy={dotFor(fret)} r={5.1} className="chord-diagram__dot" />
+            <circle cx={x - 1.4} cy={dotFor(fret) - 1.6} r={1.15} className="chord-diagram__dot-shine" />
+          </g>
+        )
+      })}
+
+      <text x={WIDTH / 2} y={HEIGHT - 4} textAnchor="middle" className="chord-diagram__tuning">
+        E A D G B E
+      </text>
+    </svg>
+  )
+}

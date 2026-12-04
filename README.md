@@ -1,0 +1,152 @@
+# Fretline
+
+A local-first desktop guitar coach for macOS. Fretline reads a MIDI or Guitar Pro
+library, turns each piece into a synchronized staff + guitar tablature arrangement,
+and plays it back with recorded acoustic guitar and piano samples.
+
+![Fretline](build/icon.png)
+
+## What it does
+
+- **Auto-synced music library** — scans a folder on launch and picks up MIDI
+  (`.mid`, `.midi`) and Guitar Pro (`.gp`, `.gpx`, `.gp3`, `.gp4`, `.gp5`) files.
+  The detected default is `~/Documents/Midi-Library`.
+- **Guitar Pro arrangements keep their authored tab** — a Guitar Pro file opens with
+  its original string/fret positions, tuning and capo instead of being re-fingered.
+  Change the key or octave and Fretline will work out a new playable fingering.
+- **Staff and tab together** — every note is written on a treble staff (8vb, standard
+  guitar notation) and directly above the matching fret/string in a six-line tab.
+- **Automatic guitar arrangement** — voices notes on six strings, avoids impossible
+  shapes, tracks hand position, and can shift an arrangement an octave for a playable
+  register. The **Octave** chip in the header cycles the arrangement octave by octave.
+- **Recorded instruments** — steel guitar, wood (nylon) guitar, ukulele, electric
+  bass and Salamander grand piano, all bundled offline. The **Sound** dropdown
+  switches instruments; **Steel guitar** is the default and **Piano ref** is there
+  when you want to hear the source MIDI. Your choice is remembered.
+- **Ukulele tab** — choosing **Ukulele** re-fingers the piece onto four GCEA strings
+  and renders a four-line ukulele tab instead of the six-line guitar tab.
+- **Themes** — six palettes: the original **Classical** look, a cooler flat
+  **Modern** interface, plus **Midnight**, **Rosewood**, **Forest** and **Noir**.
+  The theme is remembered between launches.
+- **Key picker** — the header key control can play the piece in any major or minor
+  key. Same-mode keys transpose exactly; choosing a different mode (for example,
+  playing a C-minor MIDI as **C major**) re-spells the piece into the target scale.
+  The staff key signature, tab, chord names and audio all follow. Choose **Original**
+  to return to the MIDI's key. The chosen key and octave are remembered per piece;
+  **Reset key & octave** returns that piece to its original register.
+- **Guitar line / Full** — imported MIDI and Guitar Pro tracks play from the very
+  beginning with the full arrangement by default. The `Line` / `Full` chip switches to a
+  single-note guitar melody if you want a simpler practice line. Nothing is trimmed;
+  the complete track is always available.
+- **Practice transport** — play/pause, scrub, tempo 50–150%, metronome, master volume,
+  and a looped measure (Shift-click a measure in the score).
+- **Auto Follow** — uses the microphone to hear your guitar and advance the marker
+  on the staff and tab. It lives as a toggle in the transport with a compact live
+  strip. Single notes are matched by pitch; for chords, any chord tone counts, so you
+  can strum naturally. Headphones are recommended for the cleanest detection.
+- **Focused workspace** — the library opens as a floating panel from the header
+  (**Library** button or `/`), so the score always gets the full window. The sheet
+  footer has a score-size control to fit more measures on screen and a **Score text**
+  popover to scale the tab numbers.
+- **Inferred key + spelling** — imported MIDIs without a key signature get a key
+  estimated from the note distribution, so the score is not covered in accidentals.
+  Guitar Pro files use their key signature, tuning and capo metadata.
+
+## The library folder
+
+Fretline looks for a music folder on every launch, in this order:
+
+1. The folder you picked with the folder settings button (saved in the app data).
+2. `~/Documents/Midi-Library`
+3. `~/Music/Midi-Library`, `~/Music/MIDI`, `~/Music/Midi`,
+   `~/Documents/MIDI`, `~/Desktop/Midi-Library`
+
+If none exist, `~/Documents/Midi-Library` is created. Subfolders are scanned up to
+four levels deep. Use the **rescan** and **folder settings** buttons on the folder
+card in the library panel to refresh or switch folders. Both MIDI and Guitar Pro
+files can be dropped into the folder or imported with **Import music**. The app also
+works with the seven built-in studies if the folder is empty.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+If pnpm skipped Electron's postinstall, run `node node_modules/electron/install.js`
+once before `pnpm dev`. The prebuilt app in `dist/` does not need this step.
+
+Build a local macOS app:
+
+```bash
+pnpm package
+open dist/mac-arm64/Fretline.app
+```
+
+`pnpm package` uses the Electron distribution already installed in
+`node_modules/electron/dist`, so it does not need to download Electron again.
+Unsigned local builds are intentional (`mac.identity` is `null`).
+
+Regenerate the built-in demo MIDIs:
+
+```bash
+pnpm demos
+```
+
+## Microphone permission
+
+The first time you press **Auto Follow** in the transport, macOS asks for microphone access. If
+it was denied, enable Fretline under **System Settings → Privacy & Security →
+Microphone**. Microphone audio is analyzed in memory and is never recorded or sent
+anywhere.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| Space | Play / pause |
+| ← / → | Previous / next measure |
+| L | Loop the current measure |
+| M | Metronome |
+| F | Auto Follow |
+| Esc | Exit Auto Follow |
+| / | Open the library and focus search |
+
+## How the arrangement works
+
+MIDI is quantized to a sixteenth-note grid and merged by onset. Guitar Pro files
+skip the auto-fingerer until you change key or octave, so their authored tab survives. Notes are mapped to
+the guitar's E2–A5 range, folded by octaves where needed, and assigned to strings
+with a backtracking fingerer that penalizes large hand spans and high frets. Chords
+larger than six voices keep the lowest six notes. The Octave chip shifts the whole
+arrangement down octave by octave when you want an easier register; it starts at the
+MIDI's original octave.
+
+The **Line** arrangement keeps the note nearest the guitar's melody register at each
+onset and re-fingers the result as a single-note guitar part. The **Full** arrangement
+keeps the complete piano-derived voicing. These are separate from the **Sound**
+choice, so you can practise the line on guitar and then switch to the piano reference
+to hear the source. Choosing **Ukulele** re-fingers the displayed part onto a
+four-string GCEA fretboard.
+
+## Instrument credits
+
+The bundled instrument samples are **CC-BY 3.0**:
+
+- Steel guitar, wood/nylon guitar and electric bass samples from
+  [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)
+  by Nicholaus P. Brosowsky (CC-BY 3.0).
+- Ukulele samples from
+  [Simone Piervergili Ukulele](https://github.com/NeoSoundFonts/SimonePiervergili-Ukulele)
+  (CC0 1.0).
+- [Salamander Grand Piano V2](https://github.com/Tonejs/audio/tree/master/salamander)
+  by Alexander Holm (CC-BY 3.0).
+
+See `resources/samples/ATTRIBUTION.md` for details.
+
+Guitar Pro import uses [alphaTab](https://www.alphatab.net/) (MPL-2.0).
+
+The app code is MIT. The demo studies are original arrangements except for the public
+domain melodies *Twinkle, Twinkle, Little Star* and *Ode to Joy*. Your own MIDI and Guitar Pro
+files are read from your folder and are never bundled or uploaded.

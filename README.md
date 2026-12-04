@@ -10,7 +10,7 @@ and plays it back with recorded acoustic guitar and piano samples.
 
 - **Auto-synced music library** — scans a folder on launch and picks up MIDI
   (`.mid`, `.midi`) and Guitar Pro (`.gp`, `.gpx`, `.gp3`, `.gp4`, `.gp5`) files.
-  The detected default is `~/Documents/Midi-Library`.
+  The detected default is `~/Documents/Fretline`.
 - **5-star difficulty** — every track is rated from its tab notes per minute, how
   often chords appear, and how many notes sound together. Ratings are computed once,
   cached with the track, and shown as stars in the library, header and study card.
@@ -68,11 +68,11 @@ and plays it back with recorded acoustic guitar and piano samples.
 Fretline looks for a music folder on every launch, in this order:
 
 1. The folder you picked with the folder settings button (saved in the app data).
-2. `~/Documents/Midi-Library`
-3. `~/Music/Midi-Library`, `~/Music/MIDI`, `~/Music/Midi`,
-   `~/Documents/MIDI`, `~/Desktop/Midi-Library`
+2. `~/Documents/Fretline`
+3. `~/Documents/Midi-Library`, `~/Music/Midi-Library`, `~/Music/MIDI`,
+   `~/Music/Midi`, `~/Documents/MIDI`, `~/Desktop/Midi-Library`
 
-If none exist, `~/Documents/Midi-Library` is created. Subfolders are scanned up to
+If none exist, `~/Documents/Fretline` is created. Subfolders are scanned up to
 four levels deep. Use the **rescan** and **folder settings** buttons on the folder
 card in the library panel to refresh or switch folders. Both MIDI and Guitar Pro
 files can be dropped into the folder or imported with **Import music**. The app also

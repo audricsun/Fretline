@@ -446,6 +446,7 @@ function stripLibraryName(fileName: string): string {
 function candidateMidiFolders(): string[] {
   const home = app.getPath('home')
   return [
+    join(home, 'Documents', 'Fretline'),
     join(home, 'Documents', 'Midi-Library'),
     join(home, 'Music', 'Midi-Library'),
     join(home, 'Music', 'MIDI'),

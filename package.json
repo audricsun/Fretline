@@ -82,5 +82,10 @@
       }
     },
     "electronDist": "node_modules/electron/dist"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron"
+    ]
   }
 }

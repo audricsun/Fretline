@@ -54,6 +54,10 @@ variables:
       pnpm --version
     - pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
     - pnpm install --frozen-lockfile
+    - |
+      if [ ! -f node_modules/electron/dist/Electron.app/Contents/Info.plist ]; then
+        node node_modules/electron/install.js
+      fi
 
 build_macos:
   extends: .macos

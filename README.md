@@ -88,16 +88,22 @@ pnpm dev
 If pnpm skipped Electron's postinstall, run `node node_modules/electron/install.js`
 once before `pnpm dev`. The prebuilt app in `dist/` does not need this step.
 
-Build a local macOS app:
+Build, sign and install a local macOS app:
 
 ```bash
-pnpm package
-open dist/mac-arm64/Fretline.app
+make install     # build + ad-hoc sign + copy to /Applications
+make open
 ```
+
+Other targets: `make package` (signed app in `dist/mac-arm64`), `make dmg`
+(signed `.dmg`/`.zip`), `make sign`, `make verify`, `make clean`.
 
 `pnpm package` uses the Electron distribution already installed in
 `node_modules/electron/dist`, so it does not need to download Electron again.
-Unsigned local builds are intentional (`mac.identity` is `null`).
+`mac.identity` stays `null`; the `afterPack` hook (`scripts/after-pack.cjs`)
+ad-hoc signs the finished app so macOS treats it as a valid bundle. A build you
+distribute to other machines still needs a Developer ID certificate and
+notarization.
 
 Regenerate the built-in demo MIDIs:
 

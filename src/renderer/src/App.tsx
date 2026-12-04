@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { LibraryEntry, MidiFolderInfo } from '../../shared/types'
 import { GuitarAudio, type LoopRange } from './lib/audio'
 import { SOUND_LABELS, type SoundName } from './lib/sample-maps'
-import { THEME_NAMES, type ThemeName } from './lib/theme'
+import { DEFAULT_THEME, THEME_NAMES, type ThemeName } from './lib/theme'
 import {
   lineScore,
   parseScore,
@@ -146,8 +146,8 @@ export default function App(): React.JSX.Element {
     Math.min(1.8, Math.max(0.8, readStoredNumber('fretline:v1:tab-text-scale', 1.15)))
   )
   const [theme, setTheme] = useState<ThemeName>(() => {
-    const stored = readStoredString('fretline:v1:theme', 'classical')
-    return THEME_NAMES.includes(stored as ThemeName) ? (stored as ThemeName) : 'classical'
+    const stored = readStoredString('fretline:v1:theme', DEFAULT_THEME)
+    return THEME_NAMES.includes(stored as ThemeName) ? (stored as ThemeName) : DEFAULT_THEME
   })
 
   const [listenMode, setListenMode] = useState(false)

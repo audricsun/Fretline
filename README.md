@@ -4,7 +4,7 @@ A local-first desktop guitar coach for macOS. Fretline reads a MIDI or Guitar Pr
 library, turns each piece into a synchronized staff + guitar tablature arrangement,
 and plays it back with recorded acoustic guitar and piano samples.
 
-![Fretline](build/icon.png)
+![Fretline](build/screenshot.png)
 
 ## What it does
 

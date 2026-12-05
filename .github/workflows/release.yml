@@ -116,11 +116,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          object_type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type')"
+          object_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.sha')"
+          if [ "$object_type" = "tag" ]; then
+            tag_message="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" --jq '.message')"
+          else
+            tag_message="$(git log -1 --format=%B "$object_sha")"
+          fi
+
           notes="$(mktemp)"
           {
             echo "### What's new"
             echo
-            git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | tail -n +2
+            printf '%s\n' "$tag_message" | tail -n +2
             echo
             echo "### Downloads"
             echo
@@ -165,8 +173,15 @@ jobs:
             echo "Built by GitHub Actions on macOS (arm64 and x64), Ubuntu (x64) and Windows (x64)."
           } > "$notes"
 
-          gh release create "$GITHUB_REF_NAME" \
-            --title "Fretline $GITHUB_REF_NAME" \
-            --notes-file "$notes" \
-            --verify-tag \
-            artifacts/*
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "Fretline $GITHUB_REF_NAME" \
+              --notes-file "$notes"
+            gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Fretline $GITHUB_REF_NAME" \
+              --notes-file "$notes" \
+              --verify-tag \
+              artifacts/*
+          fi

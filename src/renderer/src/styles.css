@@ -1028,7 +1028,7 @@ input:focus-visible,
   align-items: flex-start;
   justify-content: space-between;
   padding: 46px 26px 16px 30px;
-  -webkit-app-region: drag;
+  user-select: none;
 }
 
 .app-header__main {

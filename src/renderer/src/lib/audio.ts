@@ -1,5 +1,6 @@
 import * as Tone from 'tone'
 import type { Score, ScoreEvent } from './score'
+import { desktop } from './desktop'
 import {
   BASS_SAMPLES,
   ELECTRIC_SAMPLES,
@@ -15,14 +16,24 @@ export interface LoopRange {
   end: number
 }
 
-const SAMPLE_URLS = {
-  steel: 'fretline://samples/guitar/',
-  electric: 'fretline://samples/electric/',
-  nylon: 'fretline://samples/nylon/',
-  bass: 'fretline://samples/bass/',
-  ukulele: 'fretline://samples/ukulele/',
-  piano: 'fretline://samples/piano/'
+const SAMPLE_FOLDERS = {
+  steel: 'samples/guitar',
+  electric: 'samples/electric',
+  nylon: 'samples/nylon',
+  bass: 'samples/bass',
+  ukulele: 'samples/ukulele',
+  piano: 'samples/piano'
 } as const
+
+async function sampleBaseUrls(): Promise<Record<keyof typeof SAMPLE_FOLDERS, string>> {
+  const entries = await Promise.all(
+    Object.entries(SAMPLE_FOLDERS).map(async ([name, folder]) => {
+      const url = await desktop.resourceUrl(folder)
+      return [name, url.endsWith('/') ? url : `${url}/`] as const
+    })
+  )
+  return Object.fromEntries(entries) as Record<keyof typeof SAMPLE_FOLDERS, string>
+}
 
 export class GuitarAudio {
   private master: Tone.Gain | null = null
@@ -62,10 +73,12 @@ export class GuitarAudio {
       this.master = new Tone.Gain(this.volume)
       this.master.connect(this.reverb)
 
-      // Recorded instruments, all bundled locally and served over fretline://.
+      // Recorded instruments, all bundled locally and served through Tauri's
+      // asset protocol.
+      const sampleUrls = await sampleBaseUrls()
       this.steel = new Tone.Sampler({
         urls: STEEL_SAMPLES,
-        baseUrl: SAMPLE_URLS.steel,
+        baseUrl: sampleUrls.steel,
         attack: 0.002,
         release: 1.15,
         curve: 'exponential'
@@ -73,7 +86,7 @@ export class GuitarAudio {
 
       this.electric = new Tone.Sampler({
         urls: ELECTRIC_SAMPLES,
-        baseUrl: SAMPLE_URLS.electric,
+        baseUrl: sampleUrls.electric,
         attack: 0.002,
         release: 1.05,
         curve: 'exponential'
@@ -81,7 +94,7 @@ export class GuitarAudio {
 
       this.nylon = new Tone.Sampler({
         urls: NYLON_SAMPLES,
-        baseUrl: SAMPLE_URLS.nylon,
+        baseUrl: sampleUrls.nylon,
         attack: 0.002,
         release: 1.05,
         curve: 'exponential'
@@ -89,7 +102,7 @@ export class GuitarAudio {
 
       this.bass = new Tone.Sampler({
         urls: BASS_SAMPLES,
-        baseUrl: SAMPLE_URLS.bass,
+        baseUrl: sampleUrls.bass,
         attack: 0.003,
         release: 0.7,
         curve: 'exponential'
@@ -97,7 +110,7 @@ export class GuitarAudio {
 
       this.ukulele = new Tone.Sampler({
         urls: UKULELE_SAMPLES,
-        baseUrl: SAMPLE_URLS.ukulele,
+        baseUrl: sampleUrls.ukulele,
         attack: 0.001,
         release: 0.75,
         curve: 'exponential'
@@ -105,7 +118,7 @@ export class GuitarAudio {
 
       this.piano = new Tone.Sampler({
         urls: PIANO_SAMPLES,
-        baseUrl: SAMPLE_URLS.piano,
+        baseUrl: sampleUrls.piano,
         attack: 0.001,
         release: 2.1,
         curve: 'exponential'

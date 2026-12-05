@@ -1,16 +1,31 @@
 # Development
 
-Fretline is an Electron + React + TypeScript app. This document covers running it,
-building installers, the project layout and the arrangement pipeline.
+Fretline is a Rust/Tauri 2 desktop app with a React + TypeScript renderer. This
+document covers running it, building installers, the project layout and the
+arrangement pipeline.
 
 [Back to the README](../README.md)
 
 ## Prerequisites
 
+- Rust stable
 - Node.js and pnpm
-- Platform build tools required by Electron
-- macOS builds use the local Electron runtime; Windows and Linux installers are best
-  built on their native runners
+- Platform build tools:
+  - macOS: Xcode command line tools
+  - Windows: Microsoft C++ Build Tools and WebView2
+  - Linux: WebKitGTK 4.1 and the Tauri system dependencies
+
+On Ubuntu/Debian:
+
+```bash
+sudo apt-get install -y \
+  libwebkit2gtk-4.1-dev \
+  libayatana-appindicator3-dev \
+  librsvg2-dev \
+  libxdo-dev \
+  patchelf \
+  xdg-utils
+```
 
 ## Run it
 
@@ -19,8 +34,8 @@ pnpm install
 pnpm dev
 ```
 
-If pnpm skipped Electron's postinstall, run `node node_modules/electron/install.js`
-once before `pnpm dev`. The prebuilt app in `dist/` does not need this step.
+`pnpm dev` starts the Vite dev server and the Tauri shell. The Rust core lives in
+`src-tauri/`; the renderer lives in `src/renderer/`.
 
 ## Build and package
 
@@ -31,51 +46,66 @@ make install     # build + ad-hoc sign + copy to /Applications
 make open
 ```
 
-Other macOS targets: `make package` (signed app in `dist/mac-<arch>`), `make dmg`
-(signed `.dmg`/`.zip`), `make sign`, `make verify`, `make clean`.
+Other targets:
 
-Build installers locally for the current platform, or build a specific platform's
-installers on that platform:
+- `make package` — macOS `.app`
+- `make dmg` — macOS `.dmg`
+- `make linux` — Linux AppImage + `.deb`
+- `make win` — Windows NSIS `.exe`
+- `make debug` — unsigned debug `.app`
+- `make clean`
+
+Or use Tauri directly:
 
 ```bash
-pnpm package         # unpacked app for the current platform
-pnpm package:dmg     # macOS .dmg + .zip
-pnpm package:linux   # Linux .AppImage + .deb
-pnpm package:win     # Windows NSIS .exe
+pnpm tauri build --bundles app
+pnpm tauri build --bundles dmg,app
+pnpm tauri build --bundles appimage,deb
+pnpm tauri build --bundles nsis
 ```
 
-`electron-builder` uses the Electron runtime installed by pnpm in
-`node_modules/electron/dist`, so each build runs on a native runner where that
-runtime matches the target architecture. `mac.identity` stays `null`; the
-`afterPack` hook (`scripts/after-pack.cjs`) ad-hoc signs the finished macOS app
-so macOS treats it as a valid bundle. A macOS build you distribute to other
-machines still needs a Developer ID certificate and notarization. Linux and
-Windows builds are unsigned.
+Tauri uses the system WebView: WKWebView on macOS, WebView2 on Windows and
+WebKitGTK 4.1 on Linux. The Linux build requires the system packages above. macOS
+builds are ad-hoc signed by `src-tauri/tauri.conf.json`; a distributed build still
+needs a Developer ID certificate and notarization. Windows and Linux builds are
+unsigned unless signing is configured.
+
+Release builds with updater artifacts use:
+
+```bash
+TAURI_SIGNING_PRIVATE_KEY=/path/to/key \
+  pnpm tauri build --config src-tauri/tauri.release.conf.json
+```
 
 ## Project layout
 
 ```text
-src/main/index.ts              Electron main: library store, folder scanning,
-                               file inspection, dialogs and IPC
-src/preload/                   Context-isolated renderer bridge
-src/renderer/src/App.tsx       App shell and state
-src/renderer/src/components/   Header, sidebar, score, transport, tuner, coach UI
-src/renderer/src/lib/score.ts  MIDI and Guitar Pro parsing, arrangement
-src/renderer/src/lib/fingering.ts  String assignment and chord voicing
-src/renderer/src/lib/notation.ts   VexFlow staff and tab rendering
-src/renderer/src/lib/audio.ts      Tone.js playback and sample loading
-src/renderer/src/lib/theory.ts     Keys, spelling and transposition
-src/renderer/src/lib/listener.ts   Microphone pitch detection for Auto Follow
-src/shared/difficulty.ts       Star-rating calculation shared with the main process
-src/shared/types.ts            IPC-facing types
-resources/demos/               Generated built-in MIDI studies
-resources/samples/             Bundled instrument samples
-scripts/generate-demos.mjs     Demo MIDI generator
+src-tauri/src/lib.rs              Tauri builder, plugins and command registration
+src-tauri/src/commands/           App, library and updater commands
+src-tauri/src/library/            Library store, folder scan, MIDI/GP inspection
+src-tauri/src/paths.rs            Legacy-compatible app data and resource paths
+src-tauri/src/model.rs            Serde models shared with the renderer
+src/renderer/src/App.tsx          App shell and state
+src/renderer/src/components/      Header, sidebar, score, transport, tuner, coach UI
+src/renderer/src/lib/desktop.ts   Typed Tauri invoke boundary
+src/renderer/src/lib/score.ts     MIDI and Guitar Pro parsing, arrangement
+src/renderer/src/lib/fingering.ts String assignment and chord voicing
+src/renderer/src/lib/notation.ts  VexFlow staff and tab rendering
+src/renderer/src/lib/audio.ts     Tone.js playback and sample loading
+src/renderer/src/lib/theory.ts    Keys, spelling and transposition
+src/renderer/src/lib/listener.ts  Microphone pitch detection for Auto Follow
+src/shared/difficulty.ts          Star-rating calculation
+src/shared/types.ts               Renderer/backend-facing types
+resources/demos/                  Generated built-in MIDI studies
+resources/samples/                Bundled instrument samples
+scripts/generate-demos.mjs        Demo MIDI generator
+scripts/generate-latest-json.mjs  GitHub updater manifest generator
 ```
 
-Guitar Pro files are parsed with [alphaTab](https://www.alphatab.net/). The main
-process uses it to inspect tracks and metadata for the library; the renderer uses it
-again to build the score and arrangement.
+Guitar Pro files are parsed with [alphaTab](https://www.alphatab.net/) in the
+renderer for the full score. The Rust backend also reads MIDI and Guitar Pro
+metadata for the library, with a fallback entry for files the Rust parser cannot
+decode. The renderer still opens those files through alphaTab.
 
 ## How the arrangement works
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import {
   BarChart3,
+  Download,
   FileMusic,
   FolderCog,
   FolderOpen,
@@ -18,6 +19,8 @@ import { SOUND_LABELS, type SoundName } from '../lib/sample-maps'
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from '../lib/theme'
 import type { Score } from '../lib/score'
 import { useAppInfo } from '../hooks/useAppInfo'
+import type { useUpdater } from '../hooks/useUpdater'
+import { desktop } from '../lib/desktop'
 import { StarRating } from './StarRating'
 
 export interface LibraryStats {
@@ -48,6 +51,7 @@ interface AppHeaderProps {
   folderInfo: MidiFolderInfo | null
   syncingFolder: boolean
   libraryStats: LibraryStats
+  updater: ReturnType<typeof useUpdater>
   onKeyChange: (value: string) => void
   onInstrumentChange: (instrument: SoundName) => void
   onThemeChange: (theme: ThemeName) => void
@@ -83,6 +87,7 @@ export function AppHeader({
   folderInfo,
   syncingFolder,
   libraryStats,
+  updater,
   onKeyChange,
   onInstrumentChange,
   onThemeChange,
@@ -101,7 +106,7 @@ export function AppHeader({
   const meter = score ? `${score.timeSignature[0]}/${score.timeSignature[1]}` : entry?.timeSignature
   const appInfo = useAppInfo()
   const settingsRef = useRef<HTMLDivElement | null>(null)
-  const shortcutLabel = window.api.platform === 'darwin' ? '⌘,' : 'Ctrl+,'
+  const shortcutLabel = desktop.platform === 'darwin' ? '⌘,' : 'Ctrl+,'
   const stats: Array<[string, number]> = [
     ['Tracks', libraryStats.total],
     ['In folder', libraryStats.folderTracks],
@@ -375,6 +380,56 @@ export function AppHeader({
                       </div>
                     ))}
                   </div>
+                </section>
+
+                <section className="settings-block">
+                  <div className="settings-block__title">
+                    <RefreshCw size={11} />
+                    Updates
+                  </div>
+                  <div className="settings-folder">
+                    <strong>
+                      {updater.installed
+                        ? 'Restart to finish'
+                        : updater.update
+                          ? `Version ${updater.update.version} is available`
+                          : 'Up to date'}
+                    </strong>
+                    <small>Current version {appInfo?.version ?? '…'}</small>
+                  </div>
+                  <div className="settings-actions">
+                    <button
+                      type="button"
+                      className="settings-action"
+                      onClick={() => void updater.check()}
+                      disabled={updater.checking || updater.installing}
+                    >
+                      {updater.checking ? <span className="spinner" /> : <RefreshCw size={11} />}
+                      Check now
+                    </button>
+                    {updater.update && !updater.installed ? (
+                      <button
+                        type="button"
+                        className="settings-action"
+                        onClick={() => void updater.install()}
+                        disabled={updater.installing}
+                      >
+                        <Download size={11} />
+                        {updater.installing ? 'Downloading' : 'Install'}
+                      </button>
+                    ) : null}
+                    {updater.installed ? (
+                      <button
+                        type="button"
+                        className="settings-action"
+                        onClick={() => void updater.restart()}
+                      >
+                        <RotateCcw size={11} />
+                        Restart
+                      </button>
+                    ) : null}
+                  </div>
+                  {updater.error ? <small className="settings-error">{updater.error}</small> : null}
                 </section>
               </div>
             ) : null}

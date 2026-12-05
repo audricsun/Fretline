@@ -1,7 +1,9 @@
 node_modules/
-out/
 dist/
-release/
+src-tauri/target/
+src-tauri/gen/
+tauri-release.generated.json
+.codegraph/
 *.log
 *.tsbuildinfo
 .DS_Store

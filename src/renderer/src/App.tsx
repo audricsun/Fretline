@@ -13,11 +13,14 @@ import {
 import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
 import { markPlayed } from './lib/play-history'
 import { readFavorites, writeFavorites } from './lib/favorites'
+import { desktop } from './lib/desktop'
 import { AppHeader, type LibraryStats } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
 import { ScoreView } from './components/ScoreView'
 import { ListenBar } from './components/ListenBar'
 import { Transport } from './components/Transport'
+import { UpdateBanner } from './components/UpdateBanner'
+import { useUpdater } from './hooks/useUpdater'
 import { LoaderCircle } from 'lucide-react'
 
 function cleanError(error: unknown): string {
@@ -99,6 +102,7 @@ function clearTrackSettings(id: string): void {
 
 export default function App(): React.JSX.Element {
   const [audio] = useState(() => new GuitarAudio())
+  const updater = useUpdater()
   const [entries, setEntries] = useState<LibraryEntry[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [score, setScore] = useState<Score | null>(null)
@@ -159,7 +163,7 @@ export default function App(): React.JSX.Element {
 
   const loadTokenRef = useRef(0)
   const toastTimerRef = useRef<number | null>(null)
-  const dragDepthRef = useRef(0)
+
   const currentTrackRef = useRef<{ bytes: Uint8Array; entry: LibraryEntry } | null>(null)
   const fullScoreRef = useRef<Score | null>(null)
   const arrangementChosenRef = useRef(
@@ -229,7 +233,7 @@ export default function App(): React.JSX.Element {
       audio.setLoop(null)
 
       try {
-        const bytes = await window.api.library.read(entry.id)
+        const bytes = await desktop.library.read(entry.id)
         if (loadTokenRef.current !== token) return
         currentTrackRef.current = { bytes, entry }
         const baseScore = parseScore(bytes, {
@@ -284,7 +288,7 @@ export default function App(): React.JSX.Element {
   )
 
   const refreshLibrary = useCallback(async (): Promise<LibraryEntry[]> => {
-    const list = await window.api.library.list()
+    const list = await desktop.library.list()
     setEntries(list)
     return list
   }, [])
@@ -293,12 +297,12 @@ export default function App(): React.JSX.Element {
     let cancelled = false
     const boot = async (): Promise<void> => {
       try {
-        if (!window.api) throw new Error('Fretline must be opened through its desktop shell.')
+        if (!desktop) throw new Error('Fretline must be opened through its desktop shell.')
 
         let list: LibraryEntry[] = []
         try {
           // Scan the auto-detected music folder before showing the library.
-          const result = await window.api.library.rescan()
+          const result = await desktop.library.rescan()
           if (cancelled) return
           list = result.entries
           setEntries(result.entries)
@@ -306,8 +310,8 @@ export default function App(): React.JSX.Element {
         } catch (syncError) {
           console.warn('Library folder scan failed, falling back to the saved library.', syncError)
           const [fallbackList, fallbackFolder] = await Promise.all([
-            window.api.library.list(),
-            window.api.library.folder().catch(() => null)
+            desktop.library.list(),
+            desktop.library.folder().catch(() => null)
           ])
           if (cancelled) return
           list = fallbackList
@@ -844,7 +848,7 @@ export default function App(): React.JSX.Element {
   const importMidi = useCallback(async () => {
     setImporting(true)
     try {
-      const entry = await window.api.library.importDialog()
+      const entry = await desktop.library.importDialog()
       if (!entry) return
       markPlayed(entry.id)
       await refreshLibrary()
@@ -861,7 +865,7 @@ export default function App(): React.JSX.Element {
     async (entry: LibraryEntry) => {
       if (!window.confirm(`Remove “${entry.title}” from your library?`)) return
       try {
-        await window.api.library.remove(entry.id)
+        await desktop.library.remove(entry.id)
         const list = await refreshLibrary()
         if (selectedId === entry.id) {
           if (list.length > 0) await loadEntry(list[0])
@@ -882,7 +886,7 @@ export default function App(): React.JSX.Element {
   const rescanFolder = useCallback(async () => {
     setSyncingFolder(true)
     try {
-      const result = await window.api.library.rescan()
+      const result = await desktop.library.rescan()
       setEntries(result.entries)
       setFolderInfo(result.folder)
       if (!result.entries.some((entry) => entry.id === selectedId)) {
@@ -904,7 +908,7 @@ export default function App(): React.JSX.Element {
   const chooseFolder = useCallback(async () => {
     setSyncingFolder(true)
     try {
-      const result = await window.api.library.chooseFolder()
+      const result = await desktop.library.chooseFolder()
       if (!result) return
       setEntries(result.entries)
       setFolderInfo(result.folder)
@@ -923,77 +927,61 @@ export default function App(): React.JSX.Element {
   }, [loadEntry, showToast])
 
   const openFolder = useCallback(() => {
-    void window.api.library.openFolder().catch((openError) => showToast(cleanError(openError)))
+    void desktop.library.openFolder().catch((openError) => showToast(cleanError(openError)))
   }, [showToast])
 
-  useEffect(() => {
-    const hasFiles = (event: DragEvent): boolean =>
-      Array.from(event.dataTransfer?.types ?? []).includes('Files')
-
-    const handleEnter = (event: DragEvent): void => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      dragDepthRef.current += 1
-      setIsDragging(true)
-    }
-    const handleOver = (event: DragEvent): void => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-    }
-    const handleLeave = (event: DragEvent): void => {
-      if (!hasFiles(event)) return
-      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
-      if (dragDepthRef.current === 0) setIsDragging(false)
-    }
-    const handleDrop = (event: DragEvent): void => {
-      if (!hasFiles(event)) return
-      event.preventDefault()
-      dragDepthRef.current = 0
-      setIsDragging(false)
-      const files = Array.from(event.dataTransfer?.files ?? []).filter((file) =>
-        /\.(mid|midi|gp|gpx|gp3|gp4|gp5)$/i.test(file.name)
-      )
-      if (files.length === 0) {
+  const importDroppedPaths = useCallback(
+    async (paths: string[]) => {
+      const valid = paths.filter((path) => /\.(mid|midi|gp|gpx|gp3|gp4|gp5)$/i.test(path))
+      if (valid.length === 0) {
         showToast('Drop a MIDI or Guitar Pro file to add it.')
         return
       }
-      void (async () => {
-        setImporting(true)
-        let added = 0
-        let lastEntry: LibraryEntry | null = null
-        for (const file of files) {
-          try {
-            const path = window.api.pathForFile(file)
-            if (!path) continue
-            const entry = await window.api.library.importPath(path)
-            lastEntry = entry
-            markPlayed(entry.id)
-            added++
-          } catch (dropError) {
-            showToast(cleanError(dropError))
-          }
-        }
-        await refreshLibrary()
-        if (lastEntry) await loadEntry(lastEntry)
-        setImporting(false)
-        if (added > 0) {
-          showToast(added === 1 ? 'Track added to your library.' : `${added} tracks added to your library.`)
-        }
-      })()
-    }
 
-    window.addEventListener('dragenter', handleEnter)
-    window.addEventListener('dragover', handleOver)
-    window.addEventListener('dragleave', handleLeave)
-    window.addEventListener('drop', handleDrop)
+      setImporting(true)
+      let added = 0
+      let lastEntry: LibraryEntry | null = null
+      for (const path of valid) {
+        try {
+          const entry = await desktop.library.importPath(path)
+          lastEntry = entry
+          markPlayed(entry.id)
+          added++
+        } catch (dropError) {
+          showToast(cleanError(dropError))
+        }
+      }
+      await refreshLibrary()
+      if (lastEntry) await loadEntry(lastEntry)
+      setImporting(false)
+      if (added > 0) {
+        showToast(added === 1 ? 'Track added to your library.' : `${added} tracks added to your library.`)
+      }
+    },
+    [loadEntry, refreshLibrary, showToast]
+  )
+
+  useEffect(() => {
+    let disposed = false
+    let unlisten: (() => void) | undefined
+    void desktop
+      .onFileDrop({
+        onEnter: () => setIsDragging(true),
+        onLeave: () => setIsDragging(false),
+        onDrop: (paths) => {
+          setIsDragging(false)
+          void importDroppedPaths(paths)
+        }
+      })
+      .then((stop) => {
+        if (disposed) stop()
+        else unlisten = stop
+      })
     return () => {
-      window.removeEventListener('dragenter', handleEnter)
-      window.removeEventListener('dragover', handleOver)
-      window.removeEventListener('dragleave', handleLeave)
-      window.removeEventListener('drop', handleDrop)
+      disposed = true
+      unlisten?.()
     }
-  }, [loadEntry, refreshLibrary, showToast])
+  }, [importDroppedPaths])
 
   if (loadingLibrary) {
     return (
@@ -1037,6 +1025,7 @@ export default function App(): React.JSX.Element {
           folderInfo={folderInfo}
           syncingFolder={syncingFolder}
           libraryStats={libraryStats}
+          updater={updater}
           onKeyChange={chooseKey}
           onInstrumentChange={changeInstrument}
           onThemeChange={setTheme}
@@ -1174,6 +1163,8 @@ export default function App(): React.JSX.Element {
           </div>
         </div>
       ) : null}
+
+      <UpdateBanner updater={updater} />
 
       {toast ? <div className="toast">{toast}</div> : null}
     </div>

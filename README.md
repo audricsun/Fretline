@@ -27,16 +27,20 @@ samples.
 Each [GitHub release](https://github.com/audricsun/Fretline/releases) includes
 native builds for:
 
-- macOS Apple Silicon and Intel (`.dmg`, `.zip`)
+- macOS Apple Silicon and Intel (`.dmg`, updater `.app.tar.gz`)
 - Ubuntu / Debian x86_64 (`.AppImage`, `.deb`)
 - Windows x86_64 (NSIS `.exe`)
 
-The macOS builds are ad-hoc signed but not notarized, and the Linux and Windows
-builds are unsigned. Your OS may show an unidentified-developer or SmartScreen
-warning on first launch. See the [user guide](docs/user-guide.md) for first-run
-setup and microphone permission.
+Each release also carries the signed updater artifacts consumed by the in-app
+updater. The macOS builds are ad-hoc signed but not notarized, and the Linux and
+Windows builds are unsigned. Your OS may show an unidentified-developer or
+SmartScreen warning on first launch. See the [user guide](docs/user-guide.md) for
+first-run setup and microphone permission.
 
 ## Development
+
+Fretline uses a Rust/Tauri backend and a React renderer. The system WebView is
+WKWebView on macOS, WebView2 on Windows and WebKitGTK on Linux.
 
 ```bash
 pnpm install

@@ -3,6 +3,33 @@
 Notable changes to Fretline, newest first. Every version is also published on the
 [GitHub releases page](https://github.com/audricsun/Fretline/releases).
 
+## [1.1.0-dev.0] - 2026-12-05
+
+### Added
+
+- Tauri 2 + Rust desktop backend replacing the Electron runtime.
+- GitHub Releases updater with signed artifacts, `latest.json` generation and an
+  in-app update prompt.
+- Silent background update checks with diagnostics in `updater.log`.
+- Legacy Electron library data and settings import.
+- GB18030/Big5 repair for legacy Guitar Pro track names.
+
+### Changed
+
+- MIDI and Guitar Pro library metadata are read by the Rust backend.
+- Audio samples are served through Tauri's asset protocol.
+- macOS builds now produce `.dmg` plus updater `.app.tar.gz` artifacts.
+
+### Fixed
+
+- Guitar Pro parser now detects the real stream version from its header, so
+  misnamed GP3/GP4/GP5 files parse correctly.
+- Audio sample loading no longer fails with an asset-protocol 403.
+
+### Removed
+
+- Electron main/preload processes, Electron build scripts and Electron dependencies.
+
 ## [1.0.6] - 2026-12-05
 
 ### Added

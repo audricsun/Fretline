@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AppInfo } from '../../../shared/types'
+import { desktop } from '../lib/desktop'
 
 let cached: AppInfo | null = null
 
@@ -14,7 +15,7 @@ export function useAppInfo(): AppInfo | null {
     }
 
     let cancelled = false
-    window.api.app
+    desktop.app
       .info()
       .then((value) => {
         cached = value

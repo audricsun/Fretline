@@ -60,9 +60,28 @@ export interface DemoManifestEntry {
   timeSignature: string
 }
 
+export interface UpdateInfo {
+  version: string
+  currentVersion: string
+  body?: string | null
+  date?: string | null
+}
+
+export interface UpdateProgress {
+  downloaded: number
+  total?: number | null
+}
+
+export interface FileDropHandlers {
+  onEnter?: () => void
+  onLeave?: () => void
+  onDrop: (paths: string[]) => void
+}
+
 export interface GuitarCoachApi {
   app: {
     info: () => Promise<AppInfo>
+    legacySettings: () => Promise<string | null>
   }
   library: {
     list: () => Promise<LibraryEntry[]>
@@ -78,6 +97,12 @@ export interface GuitarCoachApi {
   media: {
     requestMicrophone: () => Promise<boolean>
   }
-  pathForFile: (file: File) => string
+  resourceUrl: (relative: string) => Promise<string>
+  updater: {
+    check: () => Promise<UpdateInfo | null>
+    downloadAndInstall: (onProgress?: (progress: UpdateProgress) => void) => Promise<void>
+    restart: () => Promise<void>
+  }
+  onFileDrop: (handlers: FileDropHandlers) => Promise<() => void>
   platform: NodeJS.Platform
 }

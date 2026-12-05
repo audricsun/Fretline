@@ -1,7 +1,7 @@
 # Fretline
 
 [![Build](https://github.com/audricsun/Fretline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/audricsun/Fretline/actions/workflows/ci.yml)
-[![Static checks](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml/badge.svg?branch=main)](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml)
+[![Lintings](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml/badge.svg?branch=main)](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml)
 [![Release](https://github.com/audricsun/Fretline/actions/workflows/release.yml/badge.svg)](https://github.com/audricsun/Fretline/actions/workflows/release.yml)
 [![Latest release](https://img.shields.io/github/v/release/audricsun/Fretline?sort=semver)](https://github.com/audricsun/Fretline/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)

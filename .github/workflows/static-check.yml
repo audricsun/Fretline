@@ -1,4 +1,4 @@
-name: static-check
+name: lintings
 
 on:
   pull_request:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   typescript:
-    name: TypeScript checks
+    name: Lintings TypeScript
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
@@ -47,7 +47,7 @@ jobs:
         run: pnpm format:check
 
   rust:
-    name: Rust checks
+    name: Lintings Rust
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:

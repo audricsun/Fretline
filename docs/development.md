@@ -66,7 +66,7 @@ Hooks live in the checkout's `.git`, so run `pnpm install` once in each `wt`
 worktree to enable them there. Use `git commit --no-verify` to bypass the hook
 for a single commit.
 
-The `static-check` workflow runs the same checks on pull requests and on pushes
+The `lintings` workflow runs the same checks on pull requests and on pushes
 to `main`.
 
 ## Build and package

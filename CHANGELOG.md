@@ -25,6 +25,8 @@ Notable changes to Fretline, newest first. Every version is also published on th
 - Guitar Pro parser now detects the real stream version from its header, so
   misnamed GP3/GP4/GP5 files parse correctly.
 - Audio sample loading no longer fails with an asset-protocol 403.
+- Playback stays audible after the app has been idle or in the background;
+  WKWebView no longer lets the macOS audio session go dormant.
 
 ### Removed
 

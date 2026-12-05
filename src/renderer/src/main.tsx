@@ -4,6 +4,7 @@ import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/jetbrains-mono'
 import './styles.css'
 import App from './App'
+import { AudioKeepAlive } from './components/AudioKeepAlive'
 import { desktop } from './lib/desktop'
 
 const SETTINGS_IMPORTED_KEY = 'fretline:migration:v1:settings-imported'
@@ -29,7 +30,12 @@ async function boot(): Promise<void> {
   await importLegacySettings()
   const container = document.getElementById('root')
   if (!container) throw new Error('Root element not found')
-  createRoot(container).render(<App />)
+  createRoot(container).render(
+    <>
+      <AudioKeepAlive />
+      <App />
+    </>
+  )
 }
 
 void boot()

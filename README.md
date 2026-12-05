@@ -79,6 +79,24 @@ card in the library panel to refresh or switch folders. Both MIDI and Guitar Pro
 files can be dropped into the folder or imported with **Import music**. The app also
 works with the seven built-in studies if the folder is empty.
 
+## Guitar Pro test material
+
+Guitar Pro import is exercised against the public
+[`wx405557858/GTPDataset`](https://github.com/wx405557858/GTPDataset) collection
+(~4,700 `.gp3`/`.gp4`/`.gp5` files on the `master` branch). It is only a source of
+sample pieces for development — nothing from it is bundled with the app or needed
+at runtime. Download an individual piece into your library folder with:
+
+```bash
+# URL-encode the Chinese filename in the path
+curl -L "https://raw.githubusercontent.com/wx405557858/GTPDataset/master/%E6%99%B4%E5%A4%A94.gp3" \
+  -o "$HOME/Documents/Fretline/晴天.gp3"
+```
+
+The files are third-party fan transcriptions, so keep them for personal practice
+and respect the authors' rights. Fetched copies stay in your local library folder
+(`~/Documents/Fretline` by default) and are never committed to this repository.
+
 ## Install a release
 
 Each [GitHub release](https://github.com/audricsun/Fretline/releases) includes

@@ -169,6 +169,20 @@ jobs:
             --bundles "${{ matrix.bundles }}" \
             "${args[@]}"
 
+      - name: Give macOS updater artifacts unique names
+        if: matrix.os == 'macos-latest' || matrix.os == 'macos-15-intel'
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "${{ matrix.target }}" in
+            aarch64-apple-darwin) arch=aarch64 ;;
+            x86_64-apple-darwin) arch=x64 ;;
+            *) echo "unexpected macOS target: ${{ matrix.target }}" >&2; exit 1 ;;
+          esac
+          bundle="src-tauri/target/${{ matrix.target }}/release/bundle/macos"
+          mv "$bundle/Fretline.app.tar.gz" "$bundle/Fretline_${version}_${arch}.app.tar.gz"
+          mv "$bundle/Fretline.app.tar.gz.sig" "$bundle/Fretline_${version}_${arch}.app.tar.gz.sig"
+
       - name: Upload installers and updater artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -177,7 +191,7 @@ jobs:
           path: |
             src-tauri/target/**/release/bundle/**/*.dmg
             src-tauri/target/**/release/bundle/**/*.app.tar.gz
-            src-tauri/target/**/release/bundle/**/*.AppImage
+            src-tauri/target/**/release/bundle/appimage/Fretline*.AppImage
             src-tauri/target/**/release/bundle/**/*.deb
             src-tauri/target/**/release/bundle/**/*-setup.exe
             src-tauri/target/**/release/bundle/**/*.sig

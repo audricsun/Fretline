@@ -10,8 +10,7 @@ import {
   StaveNote,
   TabNote,
   TabStave,
-  Voice,
-  type StemmableNote
+  Voice
 } from 'vexflow'
 import type { Score, ScoreEvent, ScoreMeasure } from './score'
 import { spellPitch } from './theory'
@@ -138,7 +137,11 @@ function addDot(note: StaveNote | TabNote): void {
   Dot.buildAndAttach([note], { all: note instanceof StaveNote })
 }
 
-export function renderScore(container: HTMLDivElement, score: Score, options: RenderOptions): ScoreLayout {
+export function renderScore(
+  container: HTMLDivElement,
+  score: Score,
+  options: RenderOptions
+): ScoreLayout {
   container.innerHTML = ''
   const width = Math.max(560, options.width)
   const tabTextScale = Math.max(0.7, Math.min(2, options.tabTextScale ?? 1))
@@ -316,7 +319,6 @@ export function renderScore(container: HTMLDivElement, score: Score, options: Re
       })
 
       const staffTop = staffStave.getYForLine(0)
-      const staffBottom = staffStave.getYForLine(4)
       const tabTop = tabStave.getYForLine(0)
       const tabBottom = tabStave.getYForLine(stringCount - 1)
 

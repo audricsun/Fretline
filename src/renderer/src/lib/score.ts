@@ -1,8 +1,5 @@
 import { Midi } from '@tonejs/midi'
-import {
-  importer as alphaTabImporter,
-  Settings as AlphaTabSettings
-} from '@coderline/alphatab'
+import { importer as alphaTabImporter, Settings as AlphaTabSettings } from '@coderline/alphatab'
 import {
   assignFingering,
   formatChordShape,
@@ -130,12 +127,7 @@ const KEY_TONIC: Record<string, number> = {
   Cb: 11
 }
 
-function snapToScale(
-  midi: number,
-  tonic: number,
-  scale: number[],
-  preferHigher: boolean
-): number {
+function snapToScale(midi: number, tonic: number, scale: number[], preferHigher: boolean): number {
   const pc = ((midi % 12) + 12) % 12
   const targetPcs = scale.map((degree) => (tonic + degree) % 12)
   let bestPc = targetPcs[0]
@@ -164,8 +156,6 @@ interface RawNote {
   velocity: number
 }
 
-const MIN_GUITAR_MIDI = 40 // low E2
-const MAX_GUITAR_MIDI = 81 // A5 — keeps the auto-tab inside a comfortable 17-fret range
 const MAX_NOTES_PER_EVENT = 6
 
 function clampToRange(midi: number, minimum: number, maximum: number): number {
@@ -173,10 +163,6 @@ function clampToRange(midi: number, minimum: number, maximum: number): number {
   while (value < minimum) value += 12
   while (value > maximum) value -= 12
   return value
-}
-
-function clampToGuitarRange(midi: number): number {
-  return clampToRange(midi, MIN_GUITAR_MIDI, MAX_GUITAR_MIDI)
 }
 
 function parseKeyOverride(label?: string): { key: string; scale: 'major' | 'minor' } | null {
@@ -249,7 +235,9 @@ function inferKey(midi: Midi): KeyInfo {
   // Prefer the relative minor when it is nearly as strong and the piece begins on that tonic.
   if (top.mode === 'major') {
     const relativeMinorRoot = RELATIVE_MINOR[top.root]
-    const relativeMinor = scores.find((entry) => entry.mode === 'minor' && entry.root === relativeMinorRoot)
+    const relativeMinor = scores.find(
+      (entry) => entry.mode === 'minor' && entry.root === relativeMinorRoot
+    )
     const firstNote = midi.tracks
       .flatMap((track) => (track.channel === 9 ? [] : track.notes))
       .sort((a, b) => a.ticks - b.ticks)[0]
@@ -290,7 +278,7 @@ function collectNotes(
   let trackCount = 0
   const shift = octaveShift * 12
   const sourceTonic = KEY_TONIC[sourceKey.key] ?? 0
-  const targetTonic = targetKey ? KEY_TONIC[targetKey.key] ?? 0 : sourceTonic
+  const targetTonic = targetKey ? (KEY_TONIC[targetKey.key] ?? 0) : sourceTonic
   let interval = targetTonic - sourceTonic
   if (interval > 6) interval -= 12
   if (interval < -6) interval += 12
@@ -363,7 +351,8 @@ function buildMeasures(
     const beats = (numerator * 4) / denominator
     const naturalLength = Math.max(1, Math.round(beats * ppq))
     const nextChange = nextChangeAfter(tick)
-    const end = nextChange !== null && nextChange < tick + naturalLength ? nextChange : tick + naturalLength
+    const end =
+      nextChange !== null && nextChange < tick + naturalLength ? nextChange : tick + naturalLength
     if (end <= tick) break
     const signatureKey = `${numerator}/${denominator}`
     measures.push({
@@ -406,10 +395,14 @@ const GP_KEY_NAMES: Record<number, string> = {
 function isGuitarProData(data: Uint8Array, fileName?: string): boolean {
   if (fileName && GP_EXTENSION.test(fileName)) return true
   // .gp and .gpx files are ZIP containers.
-  return data.length > 4 && data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04
+  return (
+    data.length > 4 && data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04
+  )
 }
 
-function gpKeyInfo(score: ReturnType<typeof alphaTabImporter.ScoreLoader.loadScoreFromBytes>): KeyInfo {
+function gpKeyInfo(
+  score: ReturnType<typeof alphaTabImporter.ScoreLoader.loadScoreFromBytes>
+): KeyInfo {
   const first = score.masterBars[0]
   return makeKeyInfo(
     GP_KEY_NAMES[first?.keySignature ?? 0] ?? 'C',
@@ -436,10 +429,7 @@ interface GpGroup {
 
 function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
-  const gpScore = alphaTabImporter.ScoreLoader.loadScoreFromBytes(
-    bytes,
-    new AlphaTabSettings()
-  )
+  const gpScore = alphaTabImporter.ScoreLoader.loadScoreFromBytes(bytes, new AlphaTabSettings())
 
   const masterBars = gpScore.masterBars
   if (masterBars.length === 0) throw new Error('This Guitar Pro file has no bars.')
@@ -462,11 +452,15 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
 
   const ppq = 960
   const grid = ppq / 4
-  const bpm = Math.round((gpScore.tempo || masterBars[0].tempoAutomations[0]?.value || 120) * 10) / 10
+  const bpm =
+    Math.round((gpScore.tempo || masterBars[0].tempoAutomations[0]?.value || 120) * 10) / 10
   const secondsPerTick = 60 / bpm / ppq
   const octaveShift = options.octaveShift ?? 0
   const sourceKey = parseKeyOverride(options.keyLabel)
-    ? makeKeyInfo(parseKeyOverride(options.keyLabel)!.key, parseKeyOverride(options.keyLabel)!.scale)
+    ? makeKeyInfo(
+        parseKeyOverride(options.keyLabel)!.key,
+        parseKeyOverride(options.keyLabel)!.scale
+      )
     : gpKeyInfo(gpScore)
   const targetKeyInfo = options.targetKey
     ? makeKeyInfo(options.targetKey.key, options.targetKey.scale)
@@ -585,7 +579,10 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
           if (note.isTieDestination) {
             const previous = tieOpen.get(tieKey) ?? tieOpen.get(midiKey)
             if (previous) {
-              previous.durationTicks = Math.max(previous.durationTicks, tick + duration - previous.tick)
+              previous.durationTicks = Math.max(
+                previous.durationTicks,
+                tick + duration - previous.tick
+              )
               continue
             }
           }
@@ -613,7 +610,6 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
           if (note.isPercussion || note.isDead) continue
           const midi = note.realValue
           if (!Number.isFinite(midi) || midi <= 0) continue
-          const stringIndex = Math.max(0, Math.min(nativeStringCount - 1, note.string - 1))
           const fret = Number.isFinite(note.fret) ? note.fret : 0
           const tieKey = `${voiceIndex}:${note.string}:${fret}:${midi}`
           const midiKey = `${voiceIndex}:midi:${midi}`
@@ -751,7 +747,7 @@ function parseGuitarProScore(data: Uint8Array, options: ParseOptions): Score {
     sourceFormat: 'guitarPro',
     tuning,
     stringCount,
-    capo: transposing ? 0 : staff.capo ?? 0,
+    capo: transposing ? 0 : (staff.capo ?? 0),
     trackName: track.name
   }
 }
@@ -765,7 +761,10 @@ export function parseScore(data: Uint8Array | ArrayBuffer, options: ParseOptions
   const midi = new Midi(bytes)
   const ppq = midi.header.ppq
   const bpm = midi.header.tempos[0]?.bpm ?? 120
-  const firstSignature = (midi.header.timeSignatures[0]?.timeSignature ?? [4, 4]) as [number, number]
+  const firstSignature = (midi.header.timeSignatures[0]?.timeSignature ?? [4, 4]) as [
+    number,
+    number
+  ]
   const grid = Math.max(1, Math.round(ppq / 4)) // sixteenth-note grid
   const secondsPerTick = 60 / bpm / ppq
   const octaveShift = options.octaveShift ?? 0

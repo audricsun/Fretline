@@ -16,7 +16,7 @@ See `resources/samples/ATTRIBUTION.md` for the bundled sample details.
 Guitar Pro import uses [alphaTab](https://www.alphatab.net/) (MPL-2.0).
 
 The demo studies are original arrangements except for the public domain melodies
-*Twinkle, Twinkle, Little Star* and *Ode to Joy*. Your own MIDI and Guitar Pro files
+_Twinkle, Twinkle, Little Star_ and _Ode to Joy_. Your own MIDI and Guitar Pro files
 are read from your folder and are never bundled or uploaded.
 
 [Back to the README](../README.md)

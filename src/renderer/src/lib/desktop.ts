@@ -38,8 +38,7 @@ export const desktop: GuitarCoachApi = {
     list: () => invoke<LibraryEntry[]>('library_list'),
     read: readTrack,
     importDialog: () => invoke<LibraryEntry | null>('library_import_dialog'),
-    importPath: (filePath: string) =>
-      invoke<LibraryEntry>('library_import_path', { filePath }),
+    importPath: (filePath: string) => invoke<LibraryEntry>('library_import_path', { filePath }),
     remove: (id: string) => invoke<void>('library_remove', { id }),
     folder: () => invoke<MidiFolderInfo>('library_folder'),
     rescan: () => invoke<LibrarySyncResult>('library_rescan'),

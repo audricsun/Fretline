@@ -29,63 +29,63 @@ telemetry. Scale: ⭐⭐⭐⭐⭐ = near-universal, ⭐ = niche.
 
 These were checked in code and are **not** gaps:
 
-| Capability | Where it lives |
-|---|---|
-| Tab + treble staff rendering | `lib/notation.ts`, `components/ScoreView.tsx` |
-| GP + MIDI import, authored tab/tuning/capo | `lib/score.ts` (alphaTab loader) |
-| Auto-fingering of MIDI, ukulele re-fingering | `lib/fingering.ts`, `lib/score.ts` |
-| Play/pause/seek, 50–150% tempo slider | `components/Transport.tsx`, `lib/audio.ts` |
-| Metronome with bar accent | `lib/audio.ts` (`clickLoop`) |
-| **Multi-measure loop** (Shift-click measures) | `App.tsx` (`applyLoopSelection`) |
-| Auto-scroll to the active measure | `ScoreView.tsx` (`scrollTo`) |
-| Note/chord click-to-preview | `App.tsx` (`previewEvent`) |
-| Mic **Auto Follow** + "wait for you" practice | `hooks/useFollowMode.ts`, `components/ListenCoach.tsx` |
-| Built-in **tuner** | `components/TunerPanel.tsx` |
-| Key / octave / Line–Full / sound switching | `App.tsx`, `components/AppHeader.tsx` |
-| Difficulty stars, favorites, play history, themes | `shared/difficulty.ts`, `lib/favorites.ts`, `lib/play-history.ts`, `lib/theme.ts` |
-| Lyrics/choice of instrument samples (steel, nylon, electric, bass, uke, piano) | `lib/sample-maps.ts` |
+| Capability                                                                     | Where it lives                                                                    |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Tab + treble staff rendering                                                   | `lib/notation.ts`, `components/ScoreView.tsx`                                     |
+| GP + MIDI import, authored tab/tuning/capo                                     | `lib/score.ts` (alphaTab loader)                                                  |
+| Auto-fingering of MIDI, ukulele re-fingering                                   | `lib/fingering.ts`, `lib/score.ts`                                                |
+| Play/pause/seek, 50–150% tempo slider                                          | `components/Transport.tsx`, `lib/audio.ts`                                        |
+| Metronome with bar accent                                                      | `lib/audio.ts` (`clickLoop`)                                                      |
+| **Multi-measure loop** (Shift-click measures)                                  | `App.tsx` (`applyLoopSelection`)                                                  |
+| Auto-scroll to the active measure                                              | `ScoreView.tsx` (`scrollTo`)                                                      |
+| Note/chord click-to-preview                                                    | `App.tsx` (`previewEvent`)                                                        |
+| Mic **Auto Follow** + "wait for you" practice                                  | `hooks/useFollowMode.ts`, `components/ListenCoach.tsx`                            |
+| Built-in **tuner**                                                             | `components/TunerPanel.tsx`                                                       |
+| Key / octave / Line–Full / sound switching                                     | `App.tsx`, `components/AppHeader.tsx`                                             |
+| Difficulty stars, favorites, play history, themes                              | `shared/difficulty.ts`, `lib/favorites.ts`, `lib/play-history.ts`, `lib/theme.ts` |
+| Lyrics/choice of instrument samples (steel, nylon, electric, bass, uke, piano) | `lib/sample-maps.ts`                                                              |
 
 ## 3. Full comparison matrix (learning/playing only)
 
 Status legend: ✅ have · 🟡 partial · ❌ missing.
 
-| # | Feature | Purpose | Popularity | Status |
-|---|---|---|---|---|
-| 1 | Tablature notation | Read fret/string | ⭐⭐⭐⭐⭐ | ✅ |
-| 2 | Standard staff notation | Read pitch/rhythm | ⭐⭐⭐⭐⭐ | ✅ |
-| 3 | Metronome | Keep time | ⭐⭐⭐⭐⭐ | ✅ |
-| 4 | Loop playback | Drill a passage | ⭐⭐⭐⭐⭐ | ✅ (measure-range) |
-| 5 | Score editor | Write/correct notes | ⭐⭐⭐⭐⭐ | ❌ out of scope |
-| 6 | Multi-track / band arrangement | Play with rhythm, bass, drums | ⭐⭐⭐⭐⭐ | 🟡 merged / guitar-only |
-| 7 | Solo / mute per track | Isolate or remove a part | ⭐⭐⭐⭐⭐ | ❌ |
-| 8 | **Repeat / volta / coda / D.S.–D.C. expansion** | Play the song in the right order | ⭐⭐⭐⭐⭐ | ❌ **correctness bug** |
-| 9 | **Tempo changes / tempo automation** | Follow the score's tempo map | ⭐⭐⭐⭐⭐ | ❌ **correctness bug** |
-| 10 | Speed Trainer | Auto-ramp tempo per loop | ⭐⭐⭐⭐⭐ | ❌ |
-| 11 | Count-in / visual countdown | Lead-in before a take/loop | ⭐⭐⭐⭐⭐ | ❌ |
-| 12 | PDF / print export | Study away from screen | ⭐⭐⭐⭐⭐ | ❌ out of scope |
-| 13 | Audio backing-track import + sync | Practise to a real recording | ⭐⭐⭐⭐ | ❌ |
-| 14 | Technique notation/playback (bends, slides, vibrato, palm mute, harmonics) | Hear articulation | ⭐⭐⭐⭐ | ❌ |
-| 15 | Visual metronome / beat flash | Silent beat cue | ⭐⭐⭐⭐ | ❌ |
-| 16 | Chord diagrams | Read voicings | ⭐⭐⭐⭐ | 🟡 authored/inferred only |
-| 17 | MIDI export | Send to a DAW | ⭐⭐⭐⭐ | ❌ out of scope |
-| 18 | Online tab library (mySongBook) | Discover repertoire | ⭐⭐⭐⭐ | ❌ |
-| 19 | MusicXML import/export | Interchange with notation apps | ⭐⭐⭐ | ❌ out of scope |
-| 20 | Virtual fretboard / left-hand position | See the neck | ⭐⭐⭐ | 🟡 tab + `5fr` markers |
-| 21 | Richer sound engine / soundbanks | Musical playback | ⭐⭐⭐ | 🟡 sampled instruments |
-| 22 | Chord library + scale diagrams | Compose/learn theory | ⭐⭐⭐ | ❌ |
-| 23 | Meter-aware metronome (subdivisions, tap tempo) | Practise different subdivisions | ⭐⭐⭐ | 🟡 fixed to first meter |
-| 24 | Lyrics / expression text | Sing/read direction | ⭐⭐⭐ | ❌ out of scope |
-| 25 | Layout / design mode / stylesheet | Print-quality sheets | ⭐⭐⭐ | ❌ out of scope |
-| 26 | Mixing / pan / automation / focus | Balance the mix | ⭐⭐ | 🟡 master volume only |
-| 27 | Virtual pedalboard / amps / effects | Guitar tone | ⭐⭐ | ❌ out of scope |
-| 28 | Drum notation + drum mix | Write/mix drums | ⭐⭐ | ❌ out of scope |
-| 29 | Tuning / capo control (drop-D, presets) | Change tuning | ⭐⭐ | 🟡 displays authored only |
-| 30 | Section markers / rehearsal navigation | Jump around long songs | ⭐⭐ | ❌ |
-| 31 | Numbered (jianpu) notation | Simplified reading | ⭐⭐ | ❌ |
-| 32 | Rhythmic / slash notation | Comping rhythms | ⭐⭐ | ❌ |
-| 33 | Password file lock | Protect files | ⭐ | ❌ out of scope |
-| 34 | 13 UI languages | Localization | ⭐⭐ | ❌ |
-| 35 | Mobile apps | Practise on the go | ⭐⭐⭐⭐ | ❌ (separate product) |
+| #   | Feature                                                                    | Purpose                          | Popularity | Status                    |
+| --- | -------------------------------------------------------------------------- | -------------------------------- | ---------- | ------------------------- |
+| 1   | Tablature notation                                                         | Read fret/string                 | ⭐⭐⭐⭐⭐ | ✅                        |
+| 2   | Standard staff notation                                                    | Read pitch/rhythm                | ⭐⭐⭐⭐⭐ | ✅                        |
+| 3   | Metronome                                                                  | Keep time                        | ⭐⭐⭐⭐⭐ | ✅                        |
+| 4   | Loop playback                                                              | Drill a passage                  | ⭐⭐⭐⭐⭐ | ✅ (measure-range)        |
+| 5   | Score editor                                                               | Write/correct notes              | ⭐⭐⭐⭐⭐ | ❌ out of scope           |
+| 6   | Multi-track / band arrangement                                             | Play with rhythm, bass, drums    | ⭐⭐⭐⭐⭐ | 🟡 merged / guitar-only   |
+| 7   | Solo / mute per track                                                      | Isolate or remove a part         | ⭐⭐⭐⭐⭐ | ❌                        |
+| 8   | **Repeat / volta / coda / D.S.–D.C. expansion**                            | Play the song in the right order | ⭐⭐⭐⭐⭐ | ❌ **correctness bug**    |
+| 9   | **Tempo changes / tempo automation**                                       | Follow the score's tempo map     | ⭐⭐⭐⭐⭐ | ❌ **correctness bug**    |
+| 10  | Speed Trainer                                                              | Auto-ramp tempo per loop         | ⭐⭐⭐⭐⭐ | ❌                        |
+| 11  | Count-in / visual countdown                                                | Lead-in before a take/loop       | ⭐⭐⭐⭐⭐ | ❌                        |
+| 12  | PDF / print export                                                         | Study away from screen           | ⭐⭐⭐⭐⭐ | ❌ out of scope           |
+| 13  | Audio backing-track import + sync                                          | Practise to a real recording     | ⭐⭐⭐⭐   | ❌                        |
+| 14  | Technique notation/playback (bends, slides, vibrato, palm mute, harmonics) | Hear articulation                | ⭐⭐⭐⭐   | ❌                        |
+| 15  | Visual metronome / beat flash                                              | Silent beat cue                  | ⭐⭐⭐⭐   | ❌                        |
+| 16  | Chord diagrams                                                             | Read voicings                    | ⭐⭐⭐⭐   | 🟡 authored/inferred only |
+| 17  | MIDI export                                                                | Send to a DAW                    | ⭐⭐⭐⭐   | ❌ out of scope           |
+| 18  | Online tab library (mySongBook)                                            | Discover repertoire              | ⭐⭐⭐⭐   | ❌                        |
+| 19  | MusicXML import/export                                                     | Interchange with notation apps   | ⭐⭐⭐     | ❌ out of scope           |
+| 20  | Virtual fretboard / left-hand position                                     | See the neck                     | ⭐⭐⭐     | 🟡 tab + `5fr` markers    |
+| 21  | Richer sound engine / soundbanks                                           | Musical playback                 | ⭐⭐⭐     | 🟡 sampled instruments    |
+| 22  | Chord library + scale diagrams                                             | Compose/learn theory             | ⭐⭐⭐     | ❌                        |
+| 23  | Meter-aware metronome (subdivisions, tap tempo)                            | Practise different subdivisions  | ⭐⭐⭐     | 🟡 fixed to first meter   |
+| 24  | Lyrics / expression text                                                   | Sing/read direction              | ⭐⭐⭐     | ❌ out of scope           |
+| 25  | Layout / design mode / stylesheet                                          | Print-quality sheets             | ⭐⭐⭐     | ❌ out of scope           |
+| 26  | Mixing / pan / automation / focus                                          | Balance the mix                  | ⭐⭐       | 🟡 master volume only     |
+| 27  | Virtual pedalboard / amps / effects                                        | Guitar tone                      | ⭐⭐       | ❌ out of scope           |
+| 28  | Drum notation + drum mix                                                   | Write/mix drums                  | ⭐⭐       | ❌ out of scope           |
+| 29  | Tuning / capo control (drop-D, presets)                                    | Change tuning                    | ⭐⭐       | 🟡 displays authored only |
+| 30  | Section markers / rehearsal navigation                                     | Jump around long songs           | ⭐⭐       | ❌                        |
+| 31  | Numbered (jianpu) notation                                                 | Simplified reading               | ⭐⭐       | ❌                        |
+| 32  | Rhythmic / slash notation                                                  | Comping rhythms                  | ⭐⭐       | ❌                        |
+| 33  | Password file lock                                                         | Protect files                    | ⭐         | ❌ out of scope           |
+| 34  | 13 UI languages                                                            | Localization                     | ⭐⭐       | ❌                        |
+| 35  | Mobile apps                                                                | Practise on the go               | ⭐⭐⭐⭐   | ❌ (separate product)     |
 
 ## 4. Where Fretline already beats Guitar Pro
 
@@ -114,14 +114,14 @@ Status legend: ✅ have · 🟡 partial · ❌ missing.
 
 ## 6. Roadmap — what to implement next
 
-| Order | Feature | Why first | Effort |
-|---|---|---|---|
-| **P0** | Repeat/volta/coda expansion + tempo map | A correctness bug, not a missing nicety. Real GP files currently mis-play. | M |
-| **P1** | Practice transport bundle: count-in (with inter-loop), Speed Trainer, visual beat flash, loop rep counter | Highest-popularity learning tools; all extend the existing transport/loop/click code. | S–M |
-| **P2** | Track model + select/solo/mute | Biggest structural gap for "play with the band". | L |
-| **P3** | Technique articulation playback | Makes practice sound real; builds on existing GP beat parsing. | M–L |
-| **P4** | Virtual fretboard + hand-position view | Strong visual aid; pairs with existing position markers. | M |
-| **P5** | Audio backing-track import + sync | High value, heaviest lift (decode, align, transport sync). | L |
+| Order  | Feature                                                                                                   | Why first                                                                             | Effort |
+| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------ |
+| **P0** | Repeat/volta/coda expansion + tempo map                                                                   | A correctness bug, not a missing nicety. Real GP files currently mis-play.            | M      |
+| **P1** | Practice transport bundle: count-in (with inter-loop), Speed Trainer, visual beat flash, loop rep counter | Highest-popularity learning tools; all extend the existing transport/loop/click code. | S–M    |
+| **P2** | Track model + select/solo/mute                                                                            | Biggest structural gap for "play with the band".                                      | L      |
+| **P3** | Technique articulation playback                                                                           | Makes practice sound real; builds on existing GP beat parsing.                        | M–L    |
+| **P4** | Virtual fretboard + hand-position view                                                                    | Strong visual aid; pairs with existing position markers.                              | M      |
+| **P5** | Audio backing-track import + sync                                                                         | High value, heaviest lift (decode, align, transport sync).                            | L      |
 
 ### P0 — Playback correctness (do first)
 

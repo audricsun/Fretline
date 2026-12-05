@@ -66,7 +66,10 @@ function assignChord(
   if (sorted.length === 0) return null
   if (sorted.length === 1) {
     const candidates = candidatesFor(sorted[0], tuning, fretLimit)
-      .map((candidate) => ({ ...candidate, cost: baseCost(candidate.fret, handCenter, candidate.stringIndex) }))
+      .map((candidate) => ({
+        ...candidate,
+        cost: baseCost(candidate.fret, handCenter, candidate.stringIndex)
+      }))
       .sort((a, b) => a.cost - b.cost)
     const chosen = candidates[0]
     if (!chosen) return null
@@ -91,7 +94,13 @@ function assignChord(
   const used = new Set<number>()
   const chosen: Candidate[] = []
 
-  const walk = (noteIndex: number, previousString: number, minFret: number, maxFret: number, running: number): void => {
+  const walk = (
+    noteIndex: number,
+    previousString: number,
+    minFret: number,
+    maxFret: number,
+    running: number
+  ): void => {
     if (running >= bestScore) return
     if (noteIndex === sorted.length) {
       const span = maxFret >= minFret ? maxFret - minFret : 0
@@ -106,8 +115,13 @@ function assignChord(
     }
 
     const candidates = candidatesFor(sorted[noteIndex], tuning, fretLimit)
-      .filter((candidate) => candidate.stringIndex > previousString && !used.has(candidate.stringIndex))
-      .sort((a, b) => baseCost(a.fret, handCenter, a.stringIndex) - baseCost(b.fret, handCenter, b.stringIndex))
+      .filter(
+        (candidate) => candidate.stringIndex > previousString && !used.has(candidate.stringIndex)
+      )
+      .sort(
+        (a, b) =>
+          baseCost(a.fret, handCenter, a.stringIndex) - baseCost(b.fret, handCenter, b.stringIndex)
+      )
 
     for (const candidate of candidates) {
       used.add(candidate.stringIndex)
@@ -131,7 +145,9 @@ function assignChord(
   const solved = bestPositions as Candidate[] | null
   if (!solved) return null
   const fretted = solved.filter((p) => p.fret > 0).map((p) => p.fret)
-  const average = fretted.length ? fretted.reduce((sum, fret) => sum + fret, 0) / fretted.length : handCenter
+  const average = fretted.length
+    ? fretted.reduce((sum, fret) => sum + fret, 0) / fretted.length
+    : handCenter
   return {
     positions: solved.map((p) => ({
       stringIndex: p.stringIndex,

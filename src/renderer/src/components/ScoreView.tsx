@@ -139,7 +139,7 @@ export function ScoreView({
     setChordsOpen(false)
   }, [score])
 
-  const targetEvent = listenMode ? score?.events[practiceIndex] ?? null : null
+  const targetEvent = listenMode ? (score?.events[practiceIndex] ?? null) : null
   const currentEvent = useMemo(() => {
     if (!score) return null
     if (listenMode) return targetEvent
@@ -162,7 +162,7 @@ export function ScoreView({
   const activeGeometry = currentEvent && layout ? layout.events[currentEvent.id] : null
   const activeMeasure =
     layout && activeMeasureIndex !== null
-      ? layout.measures.find((measure) => measure.index === activeMeasureIndex) ?? null
+      ? (layout.measures.find((measure) => measure.index === activeMeasureIndex) ?? null)
       : null
 
   useEffect(() => {
@@ -263,7 +263,8 @@ export function ScoreView({
   const loopMeasures = useMemo(() => {
     if (!layout || !loopRange) return []
     return layout.measures.filter(
-      (measure) => measure.startTime < loopRange.end - 0.005 && measure.endTime > loopRange.start + 0.005
+      (measure) =>
+        measure.startTime < loopRange.end - 0.005 && measure.endTime > loopRange.start + 0.005
     )
   }, [layout, loopRange])
 
@@ -346,9 +347,7 @@ export function ScoreView({
   const keyLabel = score?.key.label ?? entry?.key ?? '—'
   const bpm = score?.bpm ?? entry?.bpm
   const tuningLabel = score?.tuning
-    ? score.tuning
-        .map((midi) => midiNoteLabel(midi, score.key).replace(/-?\d+$/, ''))
-        .join(' ')
+    ? score.tuning.map((midi) => midiNoteLabel(midi, score.key).replace(/-?\d+$/, '')).join(' ')
     : 'E A D G B E'
   const tuningValue = score?.capo ? `${tuningLabel} · Capo ${score.capo}` : tuningLabel
 
@@ -370,7 +369,9 @@ export function ScoreView({
           </div>
           <div className="sheet-stat">
             <span className="sheet-stat__label">Meter</span>
-            <span className="sheet-stat__value">{score ? `${score.timeSignature[0]}/${score.timeSignature[1]}` : '4/4'}</span>
+            <span className="sheet-stat__value">
+              {score ? `${score.timeSignature[0]}/${score.timeSignature[1]}` : '4/4'}
+            </span>
           </div>
           <div className="sheet-stat sheet-stat--tuning">
             <span className="sheet-stat__label">Tuning</span>
@@ -419,124 +420,128 @@ export function ScoreView({
                     viewBox={`0 0 ${layout.width} ${layout.height}`}
                     aria-hidden="true"
                   >
-                  {activeMeasure ? (
-                    <rect
-                      className={`measure-glow ${listenMode ? 'measure-glow--target' : ''}`}
-                      x={activeMeasure.x - 6}
-                      y={activeMeasure.y + 4}
-                      width={activeMeasure.width + 12}
-                      height={activeMeasure.height - 8}
-                      rx={7}
-                    />
-                  ) : null}
-
-                  {loopMeasures.map((measure) => (
-                    <g key={`loop-${measure.index}`} className="loop-mark">
+                    {activeMeasure ? (
                       <rect
-                        x={measure.x - 5}
-                        y={measure.y + 6}
-                        width={measure.width + 10}
-                        height={measure.height - 12}
+                        className={`measure-glow ${listenMode ? 'measure-glow--target' : ''}`}
+                        x={activeMeasure.x - 6}
+                        y={activeMeasure.y + 4}
+                        width={activeMeasure.width + 12}
+                        height={activeMeasure.height - 8}
                         rx={7}
                       />
-                      <path
-                        d={`M ${measure.x} ${measure.y + 16} L ${measure.x + measure.width} ${measure.y + 16}`}
-                      />
-                    </g>
-                  ))}
-                  {loopMeasures.length > 0 ? (
-                    <text
-                      className="loop-label"
-                      x={loopMeasures[0].x + 2}
-                      y={loopMeasures[0].y + 29}
-                    >
-                      LOOP
-                    </text>
-                  ) : null}
+                    ) : null}
 
-                  {layout.measures.map((measure) => (
-                    <text
-                      key={`measure-number-${measure.index}`}
-                      className="measure-number"
-                      x={measure.x + 1}
-                      y={measure.y + 48}
-                    >
-                      {measure.sourceIndex + 1}
-                    </text>
-                  ))}
-
-                  {annotations.map((annotation) => (
-                    <text
-                      key={annotation.key}
-                      className={`score-annotation score-annotation--${annotation.kind}`}
-                      x={annotation.x}
-                      y={annotation.y}
-                    >
-                      {annotation.text}
-                    </text>
-                  ))}
-
-                  {activeGeometry ? (
-                    <g className={listenMode ? 'event-marker event-marker--target' : 'event-marker'}>
-                      <rect
-                        className="event-band"
-                        x={activeGeometry.x - 23}
-                        y={activeGeometry.yTop}
-                        width={46}
-                        height={activeGeometry.yBottom - activeGeometry.yTop}
-                        rx={10}
-                      />
-                      {activeGeometry.staffYs.map((staffY, index) => (
-                        <circle
-                          key={`staff-${index}`}
-                          className="note-halo"
-                          cx={activeGeometry.x}
-                          cy={staffY}
-                          r={8.5}
+                    {loopMeasures.map((measure) => (
+                      <g key={`loop-${measure.index}`} className="loop-mark">
+                        <rect
+                          x={measure.x - 5}
+                          y={measure.y + 6}
+                          width={measure.width + 10}
+                          height={measure.height - 12}
+                          rx={7}
                         />
-                      ))}
-                      {activeGeometry.tabYs.map((tabY, index) => (
-                        <g key={`tab-${index}`}>
-                          <rect
-                            className="tab-halo"
-                            x={activeGeometry.tabX - 11 * tabTextScale}
-                            y={tabY - 9 * tabTextScale}
-                            width={22 * tabTextScale}
-                            height={15 * tabTextScale}
-                            rx={4.5 * tabTextScale}
+                        <path
+                          d={`M ${measure.x} ${measure.y + 16} L ${measure.x + measure.width} ${measure.y + 16}`}
+                        />
+                      </g>
+                    ))}
+                    {loopMeasures.length > 0 ? (
+                      <text
+                        className="loop-label"
+                        x={loopMeasures[0].x + 2}
+                        y={loopMeasures[0].y + 29}
+                      >
+                        LOOP
+                      </text>
+                    ) : null}
+
+                    {layout.measures.map((measure) => (
+                      <text
+                        key={`measure-number-${measure.index}`}
+                        className="measure-number"
+                        x={measure.x + 1}
+                        y={measure.y + 48}
+                      >
+                        {measure.sourceIndex + 1}
+                      </text>
+                    ))}
+
+                    {annotations.map((annotation) => (
+                      <text
+                        key={annotation.key}
+                        className={`score-annotation score-annotation--${annotation.kind}`}
+                        x={annotation.x}
+                        y={annotation.y}
+                      >
+                        {annotation.text}
+                      </text>
+                    ))}
+
+                    {activeGeometry ? (
+                      <g
+                        className={
+                          listenMode ? 'event-marker event-marker--target' : 'event-marker'
+                        }
+                      >
+                        <rect
+                          className="event-band"
+                          x={activeGeometry.x - 23}
+                          y={activeGeometry.yTop}
+                          width={46}
+                          height={activeGeometry.yBottom - activeGeometry.yTop}
+                          rx={10}
+                        />
+                        {activeGeometry.staffYs.map((staffY, index) => (
+                          <circle
+                            key={`staff-${index}`}
+                            className="note-halo"
+                            cx={activeGeometry.x}
+                            cy={staffY}
+                            r={8.5}
                           />
-                          {listenMode ? (
-                            <circle
-                              className="target-pulse"
-                              cx={activeGeometry.tabX}
-                              cy={tabY}
-                              r={12}
+                        ))}
+                        {activeGeometry.tabYs.map((tabY, index) => (
+                          <g key={`tab-${index}`}>
+                            <rect
+                              className="tab-halo"
+                              x={activeGeometry.tabX - 11 * tabTextScale}
+                              y={tabY - 9 * tabTextScale}
+                              width={22 * tabTextScale}
+                              height={15 * tabTextScale}
+                              rx={4.5 * tabTextScale}
                             />
-                          ) : null}
-                        </g>
-                      ))}
-                      <path
-                        className="playhead"
-                        d={`M ${activeGeometry.x} ${activeGeometry.yTop - 9} L ${activeGeometry.x} ${activeGeometry.yBottom + 7}`}
-                      />
-                      <path
-                        className="playhead-cap"
-                        d={`M ${activeGeometry.x - 4.5} ${activeGeometry.yTop - 14} L ${activeGeometry.x + 4.5} ${activeGeometry.yTop - 14} L ${activeGeometry.x} ${activeGeometry.yTop - 8} Z`}
-                      />
-                      {listenMode ? (
-                        <text
-                          className="target-label"
-                          x={activeGeometry.x}
-                          y={activeGeometry.yTop - 21}
-                          textAnchor="middle"
-                        >
-                          PLAY
-                        </text>
-                      ) : null}
-                    </g>
-                  ) : null}
-                </svg>
-              ) : null}
+                            {listenMode ? (
+                              <circle
+                                className="target-pulse"
+                                cx={activeGeometry.tabX}
+                                cy={tabY}
+                                r={12}
+                              />
+                            ) : null}
+                          </g>
+                        ))}
+                        <path
+                          className="playhead"
+                          d={`M ${activeGeometry.x} ${activeGeometry.yTop - 9} L ${activeGeometry.x} ${activeGeometry.yBottom + 7}`}
+                        />
+                        <path
+                          className="playhead-cap"
+                          d={`M ${activeGeometry.x - 4.5} ${activeGeometry.yTop - 14} L ${activeGeometry.x + 4.5} ${activeGeometry.yTop - 14} L ${activeGeometry.x} ${activeGeometry.yTop - 8} Z`}
+                        />
+                        {listenMode ? (
+                          <text
+                            className="target-label"
+                            x={activeGeometry.x}
+                            y={activeGeometry.yTop - 21}
+                            textAnchor="middle"
+                          >
+                            PLAY
+                          </text>
+                        ) : null}
+                      </g>
+                    ) : null}
+                  </svg>
+                ) : null}
               </div>
             </div>
           </div>

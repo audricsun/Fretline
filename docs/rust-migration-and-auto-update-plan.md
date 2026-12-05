@@ -2,8 +2,8 @@
 
 Status: in progress — the Tauri 2 shell, Rust library backend, and updater plumbing
 are implemented in this worktree under `src-tauri/`. The migration version is
-`1.1.0-dev.0`; the Electron runtime and its build path have been removed.  
-Date: 2026-12-05  
+`1.1.0-dev.0`; the Electron runtime and its build path have been removed.
+Date: 2026-12-05
 Scope: replace the Electron shell with Tauri 2 (Rust core), keep the existing React
 renderer, and add signed auto-updates served from GitHub Releases.
 
@@ -80,12 +80,12 @@ Still to validate before stable:
 
 ## 1. Why Tauri 2 is the right shell
 
-| Option | What changes | Effort | Risk | Verdict |
-| --- | --- | --- | --- | --- |
-| **Tauri 2 + existing React renderer** | Electron main/preload become Rust commands; UI stays React | 8–13 weeks | Medium | **Recommended** |
-| Tauri 2, then move audio/pitch/parsers into Rust | Same as above, progressively fewer JS runtime dependencies | +4–10 weeks | Medium/high | Optional later |
-| Dioxus/Leptos desktop | Rust UI framework, but still a WebView; rewrite all React components | 3–4 months | High | Not worth it |
-| `egui`/`iced` native | Rewrite UI, notation, audio, parsing, file pickers | 6–12+ months | Very high | Not recommended |
+| Option                                           | What changes                                                         | Effort       | Risk        | Verdict         |
+| ------------------------------------------------ | -------------------------------------------------------------------- | ------------ | ----------- | --------------- |
+| **Tauri 2 + existing React renderer**            | Electron main/preload become Rust commands; UI stays React           | 8–13 weeks   | Medium      | **Recommended** |
+| Tauri 2, then move audio/pitch/parsers into Rust | Same as above, progressively fewer JS runtime dependencies           | +4–10 weeks  | Medium/high | Optional later  |
+| Dioxus/Leptos desktop                            | Rust UI framework, but still a WebView; rewrite all React components | 3–4 months   | High        | Not worth it    |
+| `egui`/`iced` native                             | Rewrite UI, notation, audio, parsing, file pickers                   | 6–12+ months | Very high   | Not recommended |
 
 Tauri 2 uses the system WebView: WKWebView on macOS, WebView2 on Windows, and
 WebKitGTK 4.1 on Linux. It is not Chromium, so the main migration risk is not the
@@ -106,20 +106,20 @@ The current app already has the right shape for this migration:
 
 ## 2. Current architecture and migration surface
 
-| Current file/module | Lines | Target | Disposition |
-| --- | ---: | --- | --- |
-| `src/main/index.ts` | 909 | `src-tauri/src/commands/`, `library/`, `protocol.rs`, `window.rs` | Port to Rust |
-| `src/preload/index.ts` | 31 | `src/renderer/src/lib/desktop.ts` | Replace with Tauri invoke wrappers |
-| `src/shared/types.ts` | 83 | `src-tauri/src/model.rs` + generated TS | Share types via `specta`/`ts-rs` |
-| `src/shared/difficulty.ts` | 67 | `src-tauri/src/difficulty.rs` | Port + golden tests |
-| `src/renderer/src/lib/score.ts` | 995 | unchanged | Keep alphaTab + `@tonejs/midi` |
-| `src/renderer/src/lib/notation.ts` | 371 | unchanged | Keep VexFlow |
-| `src/renderer/src/lib/audio.ts` | 369 | unchanged initially | Keep Tone.js; spike WebKitGTK |
-| `src/renderer/src/lib/listener.ts` | 285 | unchanged initially | Keep Web Audio/YIN; spike mic |
-| `src/renderer/src/components/*` | ~3k | unchanged | Keep React/lucide |
-| `src/renderer/src/App.tsx` | 1181 | mostly unchanged | Replace `window.api` calls |
-| `resources/samples`, `resources/demos` | — | `bundle.resources` | Bundle as resources |
-| `.github/workflows/release.yml` | 187 | new Tauri release workflow | Rewrite build/release jobs |
+| Current file/module                    | Lines | Target                                                            | Disposition                        |
+| -------------------------------------- | ----: | ----------------------------------------------------------------- | ---------------------------------- |
+| `src/main/index.ts`                    |   909 | `src-tauri/src/commands/`, `library/`, `protocol.rs`, `window.rs` | Port to Rust                       |
+| `src/preload/index.ts`                 |    31 | `src/renderer/src/lib/desktop.ts`                                 | Replace with Tauri invoke wrappers |
+| `src/shared/types.ts`                  |    83 | `src-tauri/src/model.rs` + generated TS                           | Share types via `specta`/`ts-rs`   |
+| `src/shared/difficulty.ts`             |    67 | `src-tauri/src/difficulty.rs`                                     | Port + golden tests                |
+| `src/renderer/src/lib/score.ts`        |   995 | unchanged                                                         | Keep alphaTab + `@tonejs/midi`     |
+| `src/renderer/src/lib/notation.ts`     |   371 | unchanged                                                         | Keep VexFlow                       |
+| `src/renderer/src/lib/audio.ts`        |   369 | unchanged initially                                               | Keep Tone.js; spike WebKitGTK      |
+| `src/renderer/src/lib/listener.ts`     |   285 | unchanged initially                                               | Keep Web Audio/YIN; spike mic      |
+| `src/renderer/src/components/*`        |   ~3k | unchanged                                                         | Keep React/lucide                  |
+| `src/renderer/src/App.tsx`             |  1181 | mostly unchanged                                                  | Replace `window.api` calls         |
+| `resources/samples`, `resources/demos` |     — | `bundle.resources`                                                | Bundle as resources                |
+| `.github/workflows/release.yml`        |   187 | new Tauri release workflow                                        | Rewrite build/release jobs         |
 
 The main process responsibilities to port:
 
@@ -511,9 +511,7 @@ pnpm tauri signer generate -w ~/.tauri/fretline.key
     "updater": {
       "pubkey": "CONTENT_OF_PUBLIC_KEY",
       "requireSignedVersion": true,
-      "endpoints": [
-        "https://github.com/audricsun/Fretline/releases/latest/download/latest.json"
-      ],
+      "endpoints": ["https://github.com/audricsun/Fretline/releases/latest/download/latest.json"],
       "windows": {
         "installMode": "passive"
       }
@@ -576,7 +574,7 @@ Key rules:
 - Windows updater artifact is the NSIS `-setup.exe` (or MSI if you choose MSI).
 - Linux updater artifact is the `.AppImage`; `.deb` support exists in newer updater
   plugin versions but must be tested on the target distributions.
-- `signature` is the *contents* of the `.sig` file, not a path or URL.
+- `signature` is the _contents_ of the `.sig` file, not a path or URL.
 - Do not hard-code asset filenames in the app. Generate URLs from actual CI output.
 - Publish the release only after `latest.json` and every referenced artifact are
   uploaded. A draft release is invisible to `/releases/latest`.
@@ -641,12 +639,12 @@ events: update://available, update://progress, update://ready, update://error
 
 ### 6.7 Platform-specific notes
 
-| Platform | Updater artifact | Install location / caveat |
-| --- | --- | --- |
-| macOS arm64 | `*.app.tar.gz` | Must be in a writable location; `/Applications` may require elevation. Ad-hoc signing works for integrity but notarization is strongly recommended before stable auto-update. |
-| macOS x64 | `*.app.tar.gz` | Same. Keep the Intel build separate unless you switch to a universal binary. |
-| Windows x64 | NSIS `-setup.exe` | Use per-user install to avoid UAC. Tauri exits the app before installing. Authenticode avoids SmartScreen warnings but is not required for updater signature verification. |
-| Linux x64 | `*.AppImage` | AppImage must be writable and `$APPIMAGE` must point at it. If the user installed via `.deb`, either test newer updater deb support or fall back to opening the release page. |
+| Platform    | Updater artifact  | Install location / caveat                                                                                                                                                     |
+| ----------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS arm64 | `*.app.tar.gz`    | Must be in a writable location; `/Applications` may require elevation. Ad-hoc signing works for integrity but notarization is strongly recommended before stable auto-update. |
+| macOS x64   | `*.app.tar.gz`    | Same. Keep the Intel build separate unless you switch to a universal binary.                                                                                                  |
+| Windows x64 | NSIS `-setup.exe` | Use per-user install to avoid UAC. Tauri exits the app before installing. Authenticode avoids SmartScreen warnings but is not required for updater signature verification.    |
+| Linux x64   | `*.AppImage`      | AppImage must be writable and `$APPIMAGE` must point at it. If the user installed via `.deb`, either test newer updater deb support or fall back to opening the release page. |
 
 Other notes:
 
@@ -782,20 +780,20 @@ will not appear automatically. Options:
 
 ## 8. Risks and mitigations
 
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| Linux WebKitGTK audio/microphone differences | High | Phase 0 spike; test MP3/WAV decode, latency, PipeWire; fallback to WAV assets or a Rust audio path |
-| Guitar Pro Rust parser parity | High | Corpus test; fallback to alphaTab metadata in the renderer with a Rust cache |
-| macOS ad-hoc signing/Gatekeeper | High | Developer ID + notarization before stable auto-update; test update from `/Applications` |
-| Windows SmartScreen/UAC | Medium | Per-user NSIS; Authenticode; test silent/passive install |
-| Linux AppImage read-only location | Medium | Detect `$APPIMAGE` and writability; show manual download |
-| `.deb` auto-update uncertainty | Medium | Treat AppImage as primary; test deb or link to release page |
-| Data/localStorage migration loss | High | One-time export from final Electron build; fixture tests |
-| Updater private key loss | Critical | Offline backup; document key rotation; never commit key |
-| Draft/incomplete release served as latest | High | Atomic publish: draft → upload → manifest → publish |
-| GitHub private-repo auth | Medium | Keep repo public or proxy releases; do not embed tokens |
-| WebView rendering/perf regressions | Medium | Screenshot/diff tests, smoke matrix, beta channel |
-| Build time/cache | Low | Rust cache, pnpm cache, matrix parallelization |
+| Risk                                         | Impact   | Mitigation                                                                                         |
+| -------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| Linux WebKitGTK audio/microphone differences | High     | Phase 0 spike; test MP3/WAV decode, latency, PipeWire; fallback to WAV assets or a Rust audio path |
+| Guitar Pro Rust parser parity                | High     | Corpus test; fallback to alphaTab metadata in the renderer with a Rust cache                       |
+| macOS ad-hoc signing/Gatekeeper              | High     | Developer ID + notarization before stable auto-update; test update from `/Applications`            |
+| Windows SmartScreen/UAC                      | Medium   | Per-user NSIS; Authenticode; test silent/passive install                                           |
+| Linux AppImage read-only location            | Medium   | Detect `$APPIMAGE` and writability; show manual download                                           |
+| `.deb` auto-update uncertainty               | Medium   | Treat AppImage as primary; test deb or link to release page                                        |
+| Data/localStorage migration loss             | High     | One-time export from final Electron build; fixture tests                                           |
+| Updater private key loss                     | Critical | Offline backup; document key rotation; never commit key                                            |
+| Draft/incomplete release served as latest    | High     | Atomic publish: draft → upload → manifest → publish                                                |
+| GitHub private-repo auth                     | Medium   | Keep repo public or proxy releases; do not embed tokens                                            |
+| WebView rendering/perf regressions           | Medium   | Screenshot/diff tests, smoke matrix, beta channel                                                  |
+| Build time/cache                             | Low      | Rust cache, pnpm cache, matrix parallelization                                                     |
 
 ---
 
@@ -876,25 +874,25 @@ Performance:
 
 ## Appendix A — Electron → Tauri API mapping
 
-| Electron | Tauri equivalent |
-| --- | --- |
-| `app.getVersion()` | `app.package_info().version` / `getVersion()` |
-| `app.getPath('userData')` | custom legacy-compatible path via `directories`/Tauri paths |
-| `app.getPath('home')` | `app.path().home_dir()` |
-| `app.getPath('appData')` | `app.path().data_dir()` |
-| `app.isPackaged` | `cfg!(not(debug_assertions))` or resource resolution |
-| `process.resourcesPath` | `app.path().resource_dir()` |
-| `ipcMain.handle` | `#[tauri::command]` + `invoke` |
-| `contextBridge` / preload | `src/renderer/src/lib/desktop.ts` wrappers |
-| `dialog.showOpenDialog` | `tauri-plugin-dialog` |
-| `shell.openPath` | `tauri-plugin-opener` |
-| `shell.openExternal` | `tauri-plugin-opener` with https validation |
-| `app.requestSingleInstanceLock` | `tauri-plugin-single-instance` |
-| `protocol.handle('fretline')` | `register_uri_scheme_protocol` or asset protocol |
+| Electron                              | Tauri equivalent                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `app.getVersion()`                    | `app.package_info().version` / `getVersion()`                                 |
+| `app.getPath('userData')`             | custom legacy-compatible path via `directories`/Tauri paths                   |
+| `app.getPath('home')`                 | `app.path().home_dir()`                                                       |
+| `app.getPath('appData')`              | `app.path().data_dir()`                                                       |
+| `app.isPackaged`                      | `cfg!(not(debug_assertions))` or resource resolution                          |
+| `process.resourcesPath`               | `app.path().resource_dir()`                                                   |
+| `ipcMain.handle`                      | `#[tauri::command]` + `invoke`                                                |
+| `contextBridge` / preload             | `src/renderer/src/lib/desktop.ts` wrappers                                    |
+| `dialog.showOpenDialog`               | `tauri-plugin-dialog`                                                         |
+| `shell.openPath`                      | `tauri-plugin-opener`                                                         |
+| `shell.openExternal`                  | `tauri-plugin-opener` with https validation                                   |
+| `app.requestSingleInstanceLock`       | `tauri-plugin-single-instance`                                                |
+| `protocol.handle('fretline')`         | `register_uri_scheme_protocol` or asset protocol                              |
 | `systemPreferences.askForMediaAccess` | `getUserMedia` + `NSMicrophoneUsageDescription` (or native AVFoundation call) |
-| `webUtils.getPathForFile` | Tauri drag-drop event paths + dialog plugin |
-| `BrowserWindow.capturePage` | dev-only screenshot flow / platform screenshot tool |
-| `electron-updater` | `tauri-plugin-updater` |
+| `webUtils.getPathForFile`             | Tauri drag-drop event paths + dialog plugin                                   |
+| `BrowserWindow.capturePage`           | dev-only screenshot flow / platform screenshot tool                           |
+| `electron-updater`                    | `tauri-plugin-updater`                                                        |
 
 ## Appendix B — Data migration checklist
 

@@ -89,7 +89,9 @@ export function ChordDiagram({
   })()
 
   const isOnBarre = (stringIndex: number, fret: number): boolean =>
-    barres.some((barre) => barre.fret === fret && stringIndex >= barre.from && stringIndex <= barre.to)
+    barres.some(
+      (barre) => barre.fret === fret && stringIndex >= barre.from && stringIndex <= barre.to
+    )
 
   return (
     <svg
@@ -130,7 +132,12 @@ export function ChordDiagram({
       </g>
 
       {baseFret > 1 ? (
-        <text x={LEFT - 6} y={TOP + FRET_GAP * 0.5 + 3} textAnchor="end" className="chord-diagram__base">
+        <text
+          x={LEFT - 6}
+          y={TOP + FRET_GAP * 0.5 + 3}
+          textAnchor="end"
+          className="chord-diagram__base"
+        >
           {baseFret}fr
         </text>
       ) : null}
@@ -175,7 +182,12 @@ export function ChordDiagram({
         return (
           <g key={`dot-${stringIndex}`} className="chord-diagram__dot-group">
             <circle cx={x} cy={dotFor(fret)} r={5.1} className="chord-diagram__dot" />
-            <circle cx={x - 1.4} cy={dotFor(fret) - 1.6} r={1.15} className="chord-diagram__dot-shine" />
+            <circle
+              cx={x - 1.4}
+              cy={dotFor(fret) - 1.6}
+              r={1.15}
+              className="chord-diagram__dot-shine"
+            />
           </g>
         )
       })}

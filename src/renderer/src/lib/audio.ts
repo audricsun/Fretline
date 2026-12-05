@@ -193,7 +193,10 @@ export class GuitarAudio {
     this.stop()
     this.clearSchedule()
     this.score = score
-    this.beatsPerBar = Math.max(1, Math.round((score.timeSignature[0] * 4) / score.timeSignature[1]))
+    this.beatsPerBar = Math.max(
+      1,
+      Math.round((score.timeSignature[0] * 4) / score.timeSignature[1])
+    )
 
     const transport = Tone.getTransport()
     transport.bpm.value = score.bpm * this.speed
@@ -203,9 +206,12 @@ export class GuitarAudio {
 
     for (const event of score.events) {
       const ticks = Math.round((event.startTime / 60) * score.bpm * transport.PPQ)
-      const id = transport.schedule((time) => {
-        this.triggerEvent(event, time, 1)
-      }, `${Math.max(0, ticks)}i`)
+      const id = transport.schedule(
+        (time) => {
+          this.triggerEvent(event, time, 1)
+        },
+        `${Math.max(0, ticks)}i`
+      )
       this.scheduledIds.push(id)
     }
 

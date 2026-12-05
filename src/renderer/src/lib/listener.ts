@@ -10,7 +10,8 @@ export interface PitchReading {
   noteName: string
 }
 
-export type ListenerStatus = 'idle' | 'requesting' | 'calibrating' | 'listening' | 'denied' | 'error'
+export type ListenerStatus =
+  'idle' | 'requesting' | 'calibrating' | 'listening' | 'denied' | 'error'
 
 export interface ListenerOptions {
   onReading: (reading: PitchReading | null) => void
@@ -140,7 +141,7 @@ export class GuitarListener {
           channelCount: 1
         }
       })
-    } catch (error) {
+    } catch {
       try {
         this.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       } catch (fallbackError) {

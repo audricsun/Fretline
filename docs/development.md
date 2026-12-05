@@ -37,6 +37,38 @@ pnpm dev
 `pnpm dev` starts the Vite dev server and the Tauri shell. The Rust core lives in
 `src-tauri/`; the renderer lives in `src/renderer/`.
 
+## Linting, formatting and git hooks
+
+Code style is enforced with ESLint + Prettier for the TypeScript renderer and
+tooling, and rustfmt + Clippy for the Rust shell.
+
+```bash
+pnpm typecheck        # tsc for the renderer and tooling
+pnpm lint             # ESLint
+pnpm lint:fix         # ESLint with autofix
+pnpm format           # Prettier
+pnpm format:check     # Prettier check only
+pnpm lint:rust        # Clippy with warnings as errors
+pnpm format:rust      # rustfmt
+pnpm format:rust:check
+pnpm check            # run every check above
+```
+
+`pnpm install` also installs the Husky `pre-commit` hook through the `prepare`
+script. On commit, lint-staged runs against the staged files:
+
+- ESLint and Prettier for TypeScript and JavaScript
+- Prettier for JSON, Markdown, YAML, CSS and HTML
+- rustfmt and Clippy for Rust
+- trailing-whitespace, final-newline, merge-conflict and large-file checks
+
+Hooks live in the checkout's `.git`, so run `pnpm install` once in each `wt`
+worktree to enable them there. Use `git commit --no-verify` to bypass the hook
+for a single commit.
+
+The `lintings` workflow runs the same checks on pull requests and on pushes
+to `main`.
+
 ## Build and package
 
 Build, sign and install a local macOS app:

@@ -93,7 +93,8 @@ export function Transport({
   }
 
   const loopLeft = loopRange && duration > 0 ? (loopRange.start / duration) * 100 : 0
-  const loopWidth = loopRange && duration > 0 ? ((loopRange.end - loopRange.start) / duration) * 100 : 0
+  const loopWidth =
+    loopRange && duration > 0 ? ((loopRange.end - loopRange.start) / duration) * 100 : 0
 
   return (
     <footer className={`transport ${tunerOpen ? 'has-tuner' : ''}`}>

@@ -1,0 +1,10 @@
+build/
+dist/
+node_modules/
+resources/
+src-tauri/Cargo.lock
+src-tauri/gen/
+src-tauri/icons/
+src-tauri/target/
+CHANGELOG.md
+pnpm-lock.yaml

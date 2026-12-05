@@ -1,0 +1,13 @@
+{
+  "*.{ts,tsx}": ["node scripts/check-staged-files.mjs", "eslint --fix", "prettier --write"],
+  "*.{js,mjs,cjs,json,md,mdx,css,html,yml,yaml}": [
+    "node scripts/check-staged-files.mjs",
+    "prettier --write"
+  ],
+  "*.rs": [
+    "node scripts/check-staged-files.mjs",
+    "rustfmt --edition 2021",
+    "node scripts/clippy.mjs"
+  ],
+  "*.toml": ["node scripts/check-staged-files.mjs"]
+}

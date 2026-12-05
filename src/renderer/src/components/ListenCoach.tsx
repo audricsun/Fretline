@@ -67,7 +67,8 @@ export function ListenCoach({
   const instruction = (() => {
     if (complete) return 'Take complete. Every note landed.'
     if (!target) return 'Choose a spot in the score to begin.'
-    if (follow.hint && !flash) return `Heard ${follow.hint.heard} — aim for ${follow.hint.expected}.`
+    if (follow.hint && !flash)
+      return `Heard ${follow.hint.heard} — aim for ${follow.hint.expected}.`
     if (target.midiNotes.length > 1) return 'Strum the highlighted chord. Any chord tone counts.'
     return 'Play the highlighted note.'
   })()
@@ -107,10 +108,14 @@ export function ListenCoach({
             <Mic size={20} />
           </div>
           <p>
-            The score waits for you. Play a note and the marker moves to the next one — staff and tab
-            stay in step.
+            The score waits for you. Play a note and the marker moves to the next one — staff and
+            tab stay in step.
           </p>
-          <button type="button" className="button button--brass button--full" onClick={() => onToggle(true)}>
+          <button
+            type="button"
+            className="button button--brass button--full"
+            onClick={() => onToggle(true)}
+          >
             <Mic size={15} />
             Start Auto Follow
           </button>
@@ -162,9 +167,7 @@ export function ListenCoach({
                       <strong>{eventTitle(target)}</strong>
                       <span>{eventDetail(target)}</span>
                     </div>
-                    <div className="target-notes">
-                      {target?.noteNames.join(' · ') || '—'}
-                    </div>
+                    <div className="target-notes">{target?.noteNames.join(' · ') || '—'}</div>
                     <div className="target-shape">
                       {target?.chord ? target.chordShape : positionLabel(target)}
                     </div>
@@ -188,7 +191,9 @@ export function ListenCoach({
                     : '—'}
                 </span>
                 <span className="listen-detected__misses">
-                  {follow.misses > 0 ? `${follow.misses} miss${follow.misses === 1 ? '' : 'es'}` : 'clean so far'}
+                  {follow.misses > 0
+                    ? `${follow.misses} miss${follow.misses === 1 ? '' : 'es'}`
+                    : 'clean so far'}
                 </span>
               </div>
 

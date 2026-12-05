@@ -26,7 +26,15 @@ samples.
   advances the score as you play.
 - **Library intelligence** — 5-star difficulty ratings, sorting, filters, liked
   tracks, and remembered key and octave per piece.
+- **Position explorer** — browse common guitar and ukulele voicings by hand
+  position, root and chord quality, with chord diagrams.
 - **Six themes** — Classical, Modern, Midnight, Rosewood, Forest and Noir.
+
+## Screens
+
+| Library                                   | Position explorer                               | Settings                              |
+| ----------------------------------------- | ----------------------------------------------- | ------------------------------------- |
+| ![Music library](docs/images/library.png) | ![Position explorer](docs/images/positions.png) | ![Settings](docs/images/settings.png) |
 
 ## Install
 
@@ -58,14 +66,14 @@ layout and the arrangement pipeline.
 
 ## Documentation
 
-| Document                                         | Contents                                                                              |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| [User guide](docs/user-guide.md)                 | Library, score, key and octave, sounds, themes, practice tools, microphone, shortcuts |
-| [Development](docs/development.md)               | Run, build, package, architecture and arrangement pipeline                            |
-| [Releasing](docs/releasing.md)                   | Version bumps, tags and the release workflow                                          |
-| [Changelog](CHANGELOG.md)                        | Release history                                                                       |
-| [Test music sources](docs/test-music-sources.md) | Public Guitar Pro and MIDI collections for import testing                             |
-| [Credits](docs/credits.md)                       | Samples, third-party components and licenses                                          |
+| Document                                         | Contents                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [User guide](docs/user-guide.md)                 | Library, score, positions, sounds, settings, practice tools, microphone, shortcuts |
+| [Development](docs/development.md)               | Run, build, package, architecture and arrangement pipeline                         |
+| [Releasing](docs/releasing.md)                   | Version bumps, tags and the release workflow                                       |
+| [Changelog](CHANGELOG.md)                        | Release history                                                                    |
+| [Test music sources](docs/test-music-sources.md) | Public Guitar Pro and MIDI collections for import testing                          |
+| [Credits](docs/credits.md)                       | Samples, third-party components and licenses                                       |
 
 ## License
 

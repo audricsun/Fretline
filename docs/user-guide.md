@@ -2,7 +2,7 @@
 
 Fretline turns a MIDI or Guitar Pro file into a synchronized treble staff and guitar
 tab, then gives you tools to practise it. This guide covers first run, the library,
-the score, sounds, practice tools and shortcuts.
+the score, positions, sounds and settings, practice tools and shortcuts.
 
 [Back to the README](../README.md)
 
@@ -17,6 +17,8 @@ or use **Import music** in the library panel. Seven built-in studies are availab
 when the folder is empty.
 
 ## The library
+
+![The music library](images/library.png)
 
 - **Auto-synced folder** — Fretline scans the library folder on launch and picks up
   MIDI (`.mid`, `.midi`) and Guitar Pro (`.gp`, `.gpx`, `.gp3`, `.gp4`, `.gp5`)
@@ -57,6 +59,26 @@ when the folder is empty.
 - **Ukulele tab** — choosing **Ukulele** re-fingers the piece onto four GCEA strings
   and renders a four-line ukulele tab instead of the six-line guitar tab.
 
+## Positions
+
+The **Position** button in the header (left of **Library**) shows the hand position
+of the note under the playhead. Click it to open the position explorer.
+
+![Position explorer](images/positions.png)
+
+- **Common hand positions** — browse open, 1st, 2nd, 3rd, 5th, 7th, 9th and 12th
+  position voicings.
+- **Guitar and ukulele** — switch between six-string guitar and GCEA ukulele.
+  Guitar includes open chords, CAGED-style shapes and E-/A-shape barre voicings;
+  ukulele includes the essential open chords plus movable major, minor and seventh
+  shapes.
+- **Filter by root and quality** — narrow the grid to major, minor, dominant 7th,
+  major 7th or minor 7th shapes, and to a single root.
+- **Chord diagrams** — every result is drawn as a chord diagram with barres, open
+  strings and muted strings.
+- The explorer is a reference library: it does not re-finger the current score.
+  Choosing a key or octave still controls the score's own fingering.
+
 ## Key and octave
 
 The header key control can play the piece in any major or minor key. Same-mode keys
@@ -68,15 +90,25 @@ Choose **Original** to return to the MIDI's key. The chosen key and octave are
 remembered per piece, and **Reset key & octave** returns that piece to its original
 register.
 
-## Sounds and themes
+## Sounds and settings
 
 - **Recorded instruments** — steel guitar, electric guitar, wood (nylon) guitar,
   ukulele, electric bass and Salamander grand piano, all bundled offline. The
   **Sound** dropdown switches instruments. **Steel guitar** is the default, and
   **Piano** is there when you want to hear the source MIDI. Your choice is remembered.
+- **Settings** — open the settings popover from **Settings** in the header or with
+  `⌘,` / `Ctrl+,`.
+
+![Settings](images/settings.png)
+
 - **Themes** — six palettes: the original **Classical** look, a cooler flat
   **Modern** interface, plus **Midnight**, **Rosewood**, **Forest** and **Noir**.
-  Switch themes in the settings popover. The theme is remembered between launches.
+  Switch themes in the settings popover; the choice is remembered between launches.
+- **Library folder** — show the current folder, **Change** it, **Rescan** it, or
+  **Open** it in your file manager.
+- **Library statistics** — tracks, studies, imported files, MIDI / Guitar Pro split,
+  liked tracks and note count.
+- **Updates** — check for a release, install it, and restart when the update is ready.
 
 ## Practice tools
 

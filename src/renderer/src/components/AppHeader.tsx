@@ -1,17 +1,35 @@
+import { useEffect, useRef } from 'react'
 import {
+  BarChart3,
   FileMusic,
+  FolderCog,
+  FolderOpen,
   Headphones,
   Heart,
   Library,
-  Palette,
   Radio,
-  RotateCcw
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  X
 } from 'lucide-react'
-import type { LibraryEntry } from '../../../shared/types'
+import type { LibraryEntry, MidiFolderInfo } from '../../../shared/types'
 import { SOUND_LABELS, type SoundName } from '../lib/sample-maps'
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from '../lib/theme'
 import type { Score } from '../lib/score'
+import { useAppInfo } from '../hooks/useAppInfo'
 import { StarRating } from './StarRating'
+
+export interface LibraryStats {
+  total: number
+  demos: number
+  folderTracks: number
+  imported: number
+  midi: number
+  guitarPro: number
+  favorites: number
+  notes: number
+}
 
 interface AppHeaderProps {
   entry: LibraryEntry | null
@@ -26,6 +44,10 @@ interface AppHeaderProps {
   keyValue: string
   sourceKeyLabel: string
   settingsDirty: boolean
+  settingsOpen: boolean
+  folderInfo: MidiFolderInfo | null
+  syncingFolder: boolean
+  libraryStats: LibraryStats
   onKeyChange: (value: string) => void
   onInstrumentChange: (instrument: SoundName) => void
   onThemeChange: (theme: ThemeName) => void
@@ -33,6 +55,11 @@ interface AppHeaderProps {
   onOctaveChange: (octaveShift: number) => void
   onResetSettings: () => void
   onOpenLibrary: () => void
+  onToggleSettings: () => void
+  onCloseSettings: () => void
+  onChooseFolder: () => void
+  onRescanFolders: () => void
+  onOpenFolder: () => void
 }
 
 const OCTAVE_OPTIONS = [0, -1, -2, -3, -4]
@@ -52,17 +79,50 @@ export function AppHeader({
   keyValue,
   sourceKeyLabel,
   settingsDirty,
+  settingsOpen,
+  folderInfo,
+  syncingFolder,
+  libraryStats,
   onKeyChange,
   onInstrumentChange,
   onThemeChange,
   onToggleArrangement,
   onOctaveChange,
   onResetSettings,
-  onOpenLibrary
+  onOpenLibrary,
+  onToggleSettings,
+  onCloseSettings,
+  onChooseFolder,
+  onRescanFolders,
+  onOpenFolder
 }: AppHeaderProps): React.JSX.Element {
   const bpm = score?.bpm ?? entry?.bpm
   const key = score?.key.label ?? entry?.key
   const meter = score ? `${score.timeSignature[0]}/${score.timeSignature[1]}` : entry?.timeSignature
+  const appInfo = useAppInfo()
+  const settingsRef = useRef<HTMLDivElement | null>(null)
+  const shortcutLabel = window.api.platform === 'darwin' ? '⌘,' : 'Ctrl+,'
+  const stats: Array<[string, number]> = [
+    ['Tracks', libraryStats.total],
+    ['In folder', libraryStats.folderTracks],
+    ['Studies', libraryStats.demos],
+    ['Imported', libraryStats.imported],
+    ['MIDI', libraryStats.midi],
+    ['Guitar Pro', libraryStats.guitarPro],
+    ['Liked', libraryStats.favorites],
+    ['Notes', libraryStats.notes]
+  ]
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    const handlePointerDown = (event: MouseEvent): void => {
+      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
+        onCloseSettings()
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    return () => window.removeEventListener('mousedown', handlePointerDown)
+  }, [settingsOpen, onCloseSettings])
 
   return (
     <header className="app-header">
@@ -99,6 +159,19 @@ export function AppHeader({
               <span className="chip__dot" /> {Math.round(bpm)} BPM
             </span>
           ) : null}
+          <select
+            className="key-select sound-select-inline"
+            value={instrument}
+            onChange={(event) => onInstrumentChange(event.target.value as SoundName)}
+            aria-label="Playback sound"
+            title="Playback sound"
+          >
+            {(Object.keys(SOUND_LABELS) as SoundName[]).map((name) => (
+              <option key={name} value={name}>
+                {SOUND_LABELS[name]}
+              </option>
+            ))}
+          </select>
           {score ? (
             <select
               className="key-select"
@@ -196,38 +269,121 @@ export function AppHeader({
             <span>Library</span>
             <kbd>/</kbd>
           </button>
-          <label className="theme-control" title="Interface theme">
-            <Palette size={13} />
-            <select
-              className="theme-select"
-              value={theme}
-              onChange={(event) => onThemeChange(event.target.value as ThemeName)}
-              aria-label="Interface theme"
+
+          <div className="header-settings" ref={settingsRef}>
+            <button
+              type="button"
+              className={`library-button settings-button ${settingsOpen ? 'is-active' : ''}`}
+              onClick={onToggleSettings}
+              aria-expanded={settingsOpen}
+              aria-haspopup="dialog"
+              title={`Settings (${shortcutLabel})`}
             >
-              {THEME_NAMES.map((name) => (
-                <option key={name} value={name}>
-                  {THEME_LABELS[name]}
-                </option>
-              ))}
-            </select>
-          </label>
+              <Settings size={14} />
+              <span>Settings</span>
+              <kbd>{shortcutLabel}</kbd>
+            </button>
+
+            {settingsOpen ? (
+              <div
+                className="settings-popover settings-popover--header"
+                role="dialog"
+                aria-label="Settings"
+              >
+                <div className="settings-popover__head">
+                  <span>Settings</span>
+                  <button
+                    type="button"
+                    className="settings-close"
+                    onClick={onCloseSettings}
+                    title="Close settings"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+
+                <section className="settings-block">
+                  <div className="settings-block__title">Theme</div>
+                  <div className="settings-theme-grid" role="group" aria-label="Interface theme">
+                    {THEME_NAMES.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className={`settings-theme ${theme === name ? 'is-active' : ''}`}
+                        onClick={() => onThemeChange(name)}
+                        aria-pressed={theme === name}
+                      >
+                        <span className={`settings-theme__swatch settings-theme__swatch--${name}`} />
+                        <span>{THEME_LABELS[name]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="settings-block">
+                  <div className="settings-block__title">
+                    <FolderOpen size={11} />
+                    Library folder
+                  </div>
+                  <div className="settings-folder">
+                    <strong>{folderInfo?.name ?? 'Not selected'}</strong>
+                    <small title={folderInfo?.path}>
+                      {folderInfo?.displayPath ?? 'Choose a folder for your music library.'}
+                    </small>
+                  </div>
+                  <div className="settings-actions">
+                    <button
+                      type="button"
+                      className="settings-action"
+                      onClick={onChooseFolder}
+                      disabled={syncingFolder}
+                    >
+                      <FolderCog size={11} />
+                      Change
+                    </button>
+                    <button
+                      type="button"
+                      className="settings-action"
+                      onClick={onRescanFolders}
+                      disabled={syncingFolder}
+                    >
+                      {syncingFolder ? <span className="spinner" /> : <RefreshCw size={11} />}
+                      Rescan
+                    </button>
+                    <button
+                      type="button"
+                      className="settings-action"
+                      onClick={onOpenFolder}
+                      disabled={!folderInfo}
+                    >
+                      <FolderOpen size={11} />
+                      Open
+                    </button>
+                  </div>
+                </section>
+
+                <section className="settings-block">
+                  <div className="settings-block__title">
+                    <BarChart3 size={11} />
+                    Library statistics
+                  </div>
+                  <div className="settings-stats">
+                    {stats.map(([label, value]) => (
+                      <div key={label} className="settings-stat">
+                        <span>{label}</span>
+                        <strong>{value.toLocaleString()}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        <div className="sound-switch">
-          <span className="mini-label">Sound</span>
-          <select
-            className="sound-select"
-            value={instrument}
-            onChange={(event) => onInstrumentChange(event.target.value as SoundName)}
-            aria-label="Playback sound"
-            title="Playback sound"
-          >
-            {(Object.keys(SOUND_LABELS) as SoundName[]).map((name) => (
-              <option key={name} value={name}>
-                {SOUND_LABELS[name]}
-              </option>
-            ))}
-          </select>
+        <div className="app-version" title={appInfo ? `${appInfo.name} ${appInfo.version}` : undefined}>
+          <span className="app-version__name">Fretline</span>
+          <span className="app-version__number">{appInfo ? `v${appInfo.version}` : '…'}</span>
         </div>
       </div>
     </header>

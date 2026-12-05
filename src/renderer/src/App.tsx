@@ -13,7 +13,7 @@ import {
 import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
 import { markPlayed } from './lib/play-history'
 import { readFavorites, writeFavorites } from './lib/favorites'
-import { AppHeader } from './components/AppHeader'
+import { AppHeader, type LibraryStats } from './components/AppHeader'
 import { Sidebar } from './components/Sidebar'
 import { ScoreView } from './components/ScoreView'
 import { ListenBar } from './components/ListenBar'
@@ -138,6 +138,7 @@ export default function App(): React.JSX.Element {
   const [loopRange, setLoopRange] = useState<LoopRange | null>(null)
   const [loopSelection, setLoopSelection] = useState<number[]>([])
   const [libraryOpen, setLibraryOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [favorites, setFavorites] = useState<Set<string>>(readFavorites)
   const [zoom, setZoom] = useState(() =>
     Math.min(1.2, Math.max(0.7, readStoredNumber('fretline:v1:score-zoom', 0.85)))
@@ -169,6 +170,29 @@ export default function App(): React.JSX.Element {
     () => entries.find((entry) => entry.id === selectedId) ?? null,
     [entries, selectedId]
   )
+
+  const libraryStats = useMemo<LibraryStats>(() => {
+    const stats: LibraryStats = {
+      total: entries.length,
+      demos: 0,
+      folderTracks: 0,
+      imported: 0,
+      midi: 0,
+      guitarPro: 0,
+      favorites: 0,
+      notes: 0
+    }
+    for (const entry of entries) {
+      if (entry.kind === 'demo') stats.demos += 1
+      else if (entry.autoSynced) stats.folderTracks += 1
+      else stats.imported += 1
+      if (entry.format === 'guitarPro') stats.guitarPro += 1
+      else stats.midi += 1
+      if (favorites.has(entry.id)) stats.favorites += 1
+      stats.notes += entry.noteCount ?? 0
+    }
+    return stats
+  }, [entries, favorites])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -761,6 +785,12 @@ export default function App(): React.JSX.Element {
           !['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color'].includes(
             target.type
           ))
+      if ((event.metaKey || event.ctrlKey) && event.key === ',') {
+        event.preventDefault()
+        setLibraryOpen(false)
+        setSettingsOpen((value) => !value)
+        return
+      }
       if (textEntry) return
       if (event.code === 'Space' && !event.repeat) {
         event.preventDefault()
@@ -779,6 +809,7 @@ export default function App(): React.JSX.Element {
         if (!event.repeat) setListening(!listenMode)
       } else if (event.key === '/') {
         event.preventDefault()
+        setSettingsOpen(false)
         setLibraryOpen(true)
       } else if (event.key === 'Escape' && listenMode) {
         setListening(false)
@@ -798,6 +829,17 @@ export default function App(): React.JSX.Element {
     window.addEventListener('keydown', handleEscape)
     return () => window.removeEventListener('keydown', handleEscape)
   }, [libraryOpen])
+
+  useEffect(() => {
+    if (!settingsOpen) return
+    const handleEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setSettingsOpen(false)
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [settingsOpen])
 
   const importMidi = useCallback(async () => {
     setImporting(true)
@@ -991,13 +1033,28 @@ export default function App(): React.JSX.Element {
           keyValue={targetKey ? `${targetKey.key}|${targetKey.scale}` : 'original'}
           sourceKeyLabel={sourceKeyLabel}
           settingsDirty={Boolean(score && (score.octaveShift !== 0 || targetKey))}
+          settingsOpen={settingsOpen}
+          folderInfo={folderInfo}
+          syncingFolder={syncingFolder}
+          libraryStats={libraryStats}
           onKeyChange={chooseKey}
           onInstrumentChange={changeInstrument}
           onThemeChange={setTheme}
           onToggleArrangement={toggleArrangement}
           onOctaveChange={changeOctaveShift}
           onResetSettings={resetTrackSettings}
-          onOpenLibrary={() => setLibraryOpen(true)}
+          onOpenLibrary={() => {
+            setSettingsOpen(false)
+            setLibraryOpen(true)
+          }}
+          onToggleSettings={() => {
+            setLibraryOpen(false)
+            setSettingsOpen((value) => !value)
+          }}
+          onCloseSettings={() => setSettingsOpen(false)}
+          onChooseFolder={() => void chooseFolder()}
+          onRescanFolders={() => void rescanFolder()}
+          onOpenFolder={openFolder}
         />
 
         <div className="workspace-body">

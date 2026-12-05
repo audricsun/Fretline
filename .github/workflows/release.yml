@@ -130,6 +130,7 @@ jobs:
           fi
 
       - name: Write release config
+        shell: bash
         env:
           TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
         run: |

@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: static-check-${{ github.ref }}
+  group: lintings-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

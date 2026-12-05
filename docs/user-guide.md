@@ -104,6 +104,9 @@ register.
 - **Themes** — six palettes: the original **Classical** look, a cooler flat
   **Modern** interface, plus **Midnight**, **Rosewood**, **Forest** and **Noir**.
   Switch themes in the settings popover; the choice is remembered between launches.
+- **Tuning names** — choose **Auto** (follow the score key), **Sharps** or **Flats**
+  for open-string tuning labels. For example, a half-step-down tuning can read
+  `D♯ G♯ C♯ F♯ A♯ D♯` or `E♭ A♭ D♭ G♭ B♭ E♭`.
 - **Library folder** — show the current folder, **Change** it, **Rescan** it, or
   **Open** it in your file manager.
 - **Library statistics** — tracks, studies, imported files, MIDI / Guitar Pro split,

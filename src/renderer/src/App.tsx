@@ -3,6 +3,7 @@ import type { LibraryEntry, MidiFolderInfo } from '../../shared/types'
 import { GuitarAudio, type LoopRange } from './lib/audio'
 import { SOUND_LABELS, type SoundName } from './lib/sample-maps'
 import { DEFAULT_THEME, THEME_NAMES, type ThemeName } from './lib/theme'
+import { TUNING_NAME_STYLES, type TuningNameStyle } from './lib/theory'
 import { lineScore, parseScore, type KeySelection, type Score, type ScoreEvent } from './lib/score'
 import { UKULELE_TUNING } from './lib/fingering'
 import type { PositionInstrument } from './lib/positions'
@@ -154,6 +155,12 @@ export default function App(): React.JSX.Element {
   const [theme, setTheme] = useState<ThemeName>(() => {
     const stored = readStoredString('fretline:v1:theme', DEFAULT_THEME)
     return THEME_NAMES.includes(stored as ThemeName) ? (stored as ThemeName) : DEFAULT_THEME
+  })
+  const [tuningNames, setTuningNames] = useState<TuningNameStyle>(() => {
+    const stored = readStoredString('fretline:v1:tuning-names', 'auto')
+    return TUNING_NAME_STYLES.includes(stored as TuningNameStyle)
+      ? (stored as TuningNameStyle)
+      : 'auto'
   })
 
   const [listenMode, setListenMode] = useState(false)
@@ -404,6 +411,10 @@ export default function App(): React.JSX.Element {
     document.documentElement.dataset.theme = theme
     window.localStorage.setItem('fretline:v1:theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    window.localStorage.setItem('fretline:v1:tuning-names', tuningNames)
+  }, [tuningNames])
 
   useEffect(() => {
     let cancelled = false
@@ -1039,6 +1050,7 @@ export default function App(): React.JSX.Element {
           onOpenPositions={openPositions}
           instrument={instrument}
           theme={theme}
+          tuningNames={tuningNames}
           arrangement={arrangement}
           keyValue={targetKey ? `${targetKey.key}|${targetKey.scale}` : 'original'}
           sourceKeyLabel={sourceKeyLabel}
@@ -1051,6 +1063,7 @@ export default function App(): React.JSX.Element {
           onKeyChange={chooseKey}
           onInstrumentChange={changeInstrument}
           onThemeChange={setTheme}
+          onTuningNamesChange={setTuningNames}
           onToggleArrangement={toggleArrangement}
           onOctaveChange={changeOctaveShift}
           onResetSettings={resetTrackSettings}
@@ -1082,6 +1095,7 @@ export default function App(): React.JSX.Element {
               loopRange={loopRange}
               zoom={zoom}
               tabTextScale={tabTextScale}
+              tuningNames={tuningNames}
               onZoomChange={setZoom}
               onTabTextScaleChange={setTabTextScale}
               onSeek={handleSeek}

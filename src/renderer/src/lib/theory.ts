@@ -93,6 +93,21 @@ export function pcName(pc: number, preferFlats = false): string {
   return table[((pc % 12) + 12) % 12]
 }
 
+export type TuningNameStyle = 'auto' | 'sharps' | 'flats'
+
+export const TUNING_NAME_STYLES: TuningNameStyle[] = ['auto', 'sharps', 'flats']
+
+export const TUNING_NAME_LABELS: Record<TuningNameStyle, string> = {
+  auto: 'Auto',
+  sharps: 'Sharps',
+  flats: 'Flats'
+}
+
+export function tuningName(midi: number, style: TuningNameStyle, keyPrefersFlats: boolean): string {
+  const preferFlats = style === 'flats' || (style === 'auto' && keyPrefersFlats)
+  return pcName(((midi % 12) + 12) % 12, preferFlats)
+}
+
 export interface SpelledPitch {
   letter: string
   accidental: '' | '#' | 'b'

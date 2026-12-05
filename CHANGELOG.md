@@ -9,6 +9,7 @@ Notable changes to Fretline, newest first. Every version is also published on th
 
 - Position explorer in the header with common guitar and ukulele chord voicings,
   filterable by hand position, root and quality.
+- Tuning-name display setting for sharps or flats in the settings popover.
 - Library, position explorer and settings screenshots in the README and user guide.
 
 ### Changed

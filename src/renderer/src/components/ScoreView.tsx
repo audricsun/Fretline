@@ -3,7 +3,7 @@ import { Guitar, LoaderCircle, MoveRight, Settings2, X, ZoomIn, ZoomOut } from '
 import type { LibraryEntry } from '../../../shared/types'
 import type { Score, ScoreEvent } from '../lib/score'
 import { renderScore, type ScoreLayout } from '../lib/notation'
-import { midiNoteLabel } from '../lib/theory'
+import { tuningName, type TuningNameStyle } from '../lib/theory'
 import type { LoopRange } from '../lib/audio'
 import { ChordDiagram } from './ChordDiagram'
 
@@ -19,6 +19,7 @@ interface ScoreViewProps {
   loopRange: LoopRange | null
   zoom: number
   tabTextScale: number
+  tuningNames: TuningNameStyle
   onZoomChange: (zoom: number) => void
   onTabTextScaleChange: (scale: number) => void
   onSeek: (seconds: number) => void
@@ -54,6 +55,7 @@ export function ScoreView({
   loopRange,
   zoom,
   tabTextScale,
+  tuningNames,
   onZoomChange,
   onTabTextScaleChange,
   onSeek,
@@ -347,7 +349,7 @@ export function ScoreView({
   const keyLabel = score?.key.label ?? entry?.key ?? '—'
   const bpm = score?.bpm ?? entry?.bpm
   const tuningLabel = score?.tuning
-    ? score.tuning.map((midi) => midiNoteLabel(midi, score.key).replace(/-?\d+$/, '')).join(' ')
+    ? score.tuning.map((midi) => tuningName(midi, tuningNames, score.key.preferFlats)).join(' ')
     : 'E A D G B E'
   const tuningValue = score?.capo ? `${tuningLabel} · Capo ${score.capo}` : tuningLabel
 

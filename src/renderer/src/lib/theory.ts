@@ -71,7 +71,12 @@ function accidentalMap(majorKey: string): Record<string, '#' | 'b'> {
 export function makeKeyInfo(key: string | undefined, scale: 'major' | 'minor' = 'major'): KeyInfo {
   const normalized = (key ?? 'C').trim()
   const safeScale: 'major' | 'minor' = scale === 'minor' ? 'minor' : 'major'
-  const majorKey = safeScale === 'minor' ? MINOR_TO_MAJOR[normalized] ?? 'C' : normalized in MAJOR_SHARP_COUNT || normalized in MAJOR_FLAT_COUNT ? normalized : 'C'
+  const majorKey =
+    safeScale === 'minor'
+      ? (MINOR_TO_MAJOR[normalized] ?? 'C')
+      : normalized in MAJOR_SHARP_COUNT || normalized in MAJOR_FLAT_COUNT
+        ? normalized
+        : 'C'
   const preferFlats = majorKey in MAJOR_FLAT_COUNT
   return {
     label: `${normalized}${safeScale === 'minor' ? ' minor' : ' major'}`,
@@ -124,7 +129,9 @@ export function spellPitch(midi: number, key: KeyInfo): SpelledPitch {
 }
 
 export function midiNoteLabel(midi: number, key?: KeyInfo): string {
-  return key ? spellPitch(midi, key).name : `${CHROMATIC_SHARP[midi % 12]}${Math.floor(midi / 12) - 1}`
+  return key
+    ? spellPitch(midi, key).name
+    : `${CHROMATIC_SHARP[midi % 12]}${Math.floor(midi / 12) - 1}`
 }
 
 export interface ChordTemplate {
@@ -161,13 +168,17 @@ export interface ChordInfo {
 
 export function identifyChord(midiNotes: number[], key: KeyInfo): ChordInfo | null {
   if (midiNotes.length < 2) return null
-  const unique = Array.from(new Set(midiNotes.map((m) => ((m % 12) + 12) % 12))).sort((a, b) => a - b)
+  const unique = Array.from(new Set(midiNotes.map((m) => ((m % 12) + 12) % 12))).sort(
+    (a, b) => a - b
+  )
   const bass = ((Math.min(...midiNotes) % 12) + 12) % 12
   let best: { info: ChordInfo; score: number } | null = null
 
   for (let root = 0; root < 12; root++) {
     for (const template of CHORD_TEMPLATES) {
-      const expected = Array.from(new Set(template.intervals.map((i) => (root + i) % 12))).sort((a, b) => a - b)
+      const expected = Array.from(new Set(template.intervals.map((i) => (root + i) % 12))).sort(
+        (a, b) => a - b
+      )
       const exact = expected.length === unique.length && expected.every((pc, i) => pc === unique[i])
       if (!exact) continue
       let score = template.intervals.length * 10

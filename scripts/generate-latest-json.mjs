@@ -66,10 +66,7 @@ const asset = (file) => ({
 const platforms = {}
 
 const dmgArm = pick((name) => /aarch64.*\.app\.tar\.gz$/.test(name) && !name.endsWith('.sig'))
-const dmgX64 = pick(
-  (name) =>
-    /(x64|x86_64).*\.app\.tar\.gz$/.test(name) && !name.endsWith('.sig')
-)
+const dmgX64 = pick((name) => /(x64|x86_64).*\.app\.tar\.gz$/.test(name) && !name.endsWith('.sig'))
 const appImages = pick((name) => name.endsWith('.AppImage') && !name.endsWith('.sig'))
 const debs = pick((name) => name.endsWith('.deb') && !name.endsWith('.sig'))
 const nsis = pick((name) => name.endsWith('-setup.exe') && !name.endsWith('.sig'))

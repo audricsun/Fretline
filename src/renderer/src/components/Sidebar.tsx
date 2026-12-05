@@ -88,7 +88,11 @@ function readLibraryPrefs(): LibraryPrefs {
   }
 }
 
-function sortEntries(entries: LibraryEntry[], sort: LibrarySort, history: PlayHistory): LibraryEntry[] {
+function sortEntries(
+  entries: LibraryEntry[],
+  sort: LibrarySort,
+  history: PlayHistory
+): LibraryEntry[] {
   if (sort === 'default') return entries
   const sorted = [...entries]
   if (sort === 'recent') {
@@ -229,7 +233,9 @@ export function Sidebar({
                 }}
                 aria-pressed={liked}
                 aria-label={
-                  liked ? `Remove ${entry.title} from liked tracks` : `Add ${entry.title} to liked tracks`
+                  liked
+                    ? `Remove ${entry.title} from liked tracks`
+                    : `Add ${entry.title} to liked tracks`
                 }
                 title={liked ? 'Remove from liked' : 'Add to liked'}
               >
@@ -313,7 +319,14 @@ export function Sidebar({
       <div className="sidebar-top">
         <div className="brand">
           <svg className="brand-mark" viewBox="0 0 38 38" aria-hidden="true">
-            <rect x="0.75" y="0.75" width="36.5" height="36.5" rx="10" className="brand-mark__frame" />
+            <rect
+              x="0.75"
+              y="0.75"
+              width="36.5"
+              height="36.5"
+              rx="10"
+              className="brand-mark__frame"
+            />
             {[8, 12.2, 16.4, 20.6, 24.8, 29].map((x, index) => (
               <line
                 key={x}
@@ -456,7 +469,9 @@ export function Sidebar({
                   <span>All tracks</span>
                   <span>{visible.length}</span>
                 </div>
-                <ul className="track-list">{visible.map((entry, index) => renderRow(entry, index))}</ul>
+                <ul className="track-list">
+                  {visible.map((entry, index) => renderRow(entry, index))}
+                </ul>
               </>
             ) : null}
           </>
@@ -533,7 +548,9 @@ export function Sidebar({
 
       <div className="sidebar-bottom">
         <button type="button" className="import-button" onClick={onImport} disabled={importing}>
-          <span className="import-button__icon">{importing ? <span className="spinner" /> : <Plus size={16} />}</span>
+          <span className="import-button__icon">
+            {importing ? <span className="spinner" /> : <Plus size={16} />}
+          </span>
           <span>
             <strong>{importing ? 'Reading file…' : 'Import music'}</strong>
             <small>.mid · .gp · .gpx · drop anywhere</small>

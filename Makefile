@@ -14,7 +14,7 @@ DEBUG_APP     ?= $(DEBUG_DIR)/$(APP_NAME).app
 INSTALLED_APP ?= /Applications/$(APP_NAME).app
 LSREGISTER    := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
-.PHONY: help dev build package dmg linux win install open debug clean
+.PHONY: help dev build package dmg linux win install open debug clean lint format check
 
 help:
 	@echo "Usage: make <target>"
@@ -28,6 +28,9 @@ help:
 	@echo "  debug        Build an unsigned debug .app for local smoke tests"
 	@echo "  install      Build and copy the macOS app to /Applications"
 	@echo "  open         Launch the installed app"
+	@echo "  lint         Run ESLint, Prettier, rustfmt and Clippy checks"
+	@echo "  format       Format TypeScript, Markdown, JSON and Rust"
+	@echo "  check        Run lint plus the TypeScript type-checker"
 	@echo "  clean        Remove build output"
 
 dev:
@@ -63,6 +66,19 @@ install: package
 
 open:
 	open "$(INSTALLED_APP)"
+
+lint:
+	pnpm lint
+	pnpm format:check
+	pnpm lint:rust
+	pnpm format:rust:check
+
+format:
+	pnpm format
+	pnpm format:rust
+
+check: lint
+	pnpm typecheck
 
 clean:
 	rm -rf dist src-tauri/target

@@ -3,13 +3,7 @@ import type { LibraryEntry, MidiFolderInfo } from '../../shared/types'
 import { GuitarAudio, type LoopRange } from './lib/audio'
 import { SOUND_LABELS, type SoundName } from './lib/sample-maps'
 import { DEFAULT_THEME, THEME_NAMES, type ThemeName } from './lib/theme'
-import {
-  lineScore,
-  parseScore,
-  type KeySelection,
-  type Score,
-  type ScoreEvent
-} from './lib/score'
+import { lineScore, parseScore, type KeySelection, type Score, type ScoreEvent } from './lib/score'
 import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
 import { markPlayed } from './lib/play-history'
 import { readFavorites, writeFavorites } from './lib/favorites'
@@ -123,7 +117,9 @@ export default function App(): React.JSX.Element {
   const [volume, setVolume] = useState(() =>
     Math.min(1, Math.max(0, readStoredNumber('fretline:v2:volume', 0.8)))
   )
-  const [metronome, setMetronome] = useState(() => readStoredBoolean('fretline:v2:metronome', false))
+  const [metronome, setMetronome] = useState(() =>
+    readStoredBoolean('fretline:v2:metronome', false)
+  )
   const [instrument, setInstrument] = useState<SoundName>(() => {
     const chosen = readStoredBoolean('fretline:v4:instrument-chosen', false)
     const stored = readStoredString('fretline:v4:instrument', 'steel')
@@ -166,9 +162,7 @@ export default function App(): React.JSX.Element {
 
   const currentTrackRef = useRef<{ bytes: Uint8Array; entry: LibraryEntry } | null>(null)
   const fullScoreRef = useRef<Score | null>(null)
-  const arrangementChosenRef = useRef(
-    readStoredBoolean('fretline:v4:arrangement-chosen', false)
-  )
+  const arrangementChosenRef = useRef(readStoredBoolean('fretline:v4:arrangement-chosen', false))
 
   const selectedEntry = useMemo(
     () => entries.find((entry) => entry.id === selectedId) ?? null,
@@ -324,8 +318,7 @@ export default function App(): React.JSX.Element {
         const newestFolderTrack = [...list]
           .filter((entry) => entry.autoSynced)
           .sort(
-            (a, b) =>
-              (b.fileMtimeMs ?? b.importedAt ?? 0) - (a.fileMtimeMs ?? a.importedAt ?? 0)
+            (a, b) => (b.fileMtimeMs ?? b.importedAt ?? 0) - (a.fileMtimeMs ?? a.importedAt ?? 0)
           )[0]
         const preferred = newestFolderTrack ?? list[0]
         if (preferred) await loadEntry(preferred)
@@ -504,15 +497,13 @@ export default function App(): React.JSX.Element {
       setLoopEnabled(true)
       audio.setLoop(range)
 
-      const seekTarget =
-        seekMeasureIndex !== undefined ? score.measures[seekMeasureIndex] : null
+      const seekTarget = seekMeasureIndex !== undefined ? score.measures[seekMeasureIndex] : null
       if (seekTarget) {
         const position = audio.seek(seekTarget.startTime)
         setPlayhead(position)
       }
 
-      const practiceMeasure =
-        seekTarget ?? score.measures[measureIndexAt(score, playhead)]
+      const practiceMeasure = seekTarget ?? score.measures[measureIndexAt(score, playhead)]
       const firstEvent = practiceMeasure?.events[0]
       if (listenMode && firstEvent) {
         setPracticeIndex(firstEvent.index)
@@ -527,10 +518,7 @@ export default function App(): React.JSX.Element {
       if (!score) return
       const measure = score.measures[measureIndex]
       if (!measure) return
-      applyLoopSelection(
-        [measureIndex],
-        seekToMeasure ? measureIndex : undefined
-      )
+      applyLoopSelection([measureIndex], seekToMeasure ? measureIndex : undefined)
     },
     [applyLoopSelection, score]
   )
@@ -668,9 +656,7 @@ export default function App(): React.JSX.Element {
         const displayed = arrangement === 'line' ? lineScore(parsed) : parsed
         applyDisplayedScore(displayed)
         showToast(
-          nextMode === 'ukulele'
-            ? 'Ukulele tab · 4 strings · G C E A.'
-            : 'Guitar tab · 6 strings.'
+          nextMode === 'ukulele' ? 'Ukulele tab · 4 strings · G C E A.' : 'Guitar tab · 6 strings.'
         )
       } catch (soundError) {
         showToast(cleanError(soundError))
@@ -955,7 +941,9 @@ export default function App(): React.JSX.Element {
       if (lastEntry) await loadEntry(lastEntry)
       setImporting(false)
       if (added > 0) {
-        showToast(added === 1 ? 'Track added to your library.' : `${added} tracks added to your library.`)
+        showToast(
+          added === 1 ? 'Track added to your library.' : `${added} tracks added to your library.`
+        )
       }
     },
     [loadEntry, refreshLibrary, showToast]
@@ -1128,7 +1116,12 @@ export default function App(): React.JSX.Element {
             if (event.target === event.currentTarget) setLibraryOpen(false)
           }}
         >
-          <div className="library-dialog" role="dialog" aria-modal="true" aria-label="Music library">
+          <div
+            className="library-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Music library"
+          >
             <Sidebar
               entries={entries}
               selectedId={selectedId}

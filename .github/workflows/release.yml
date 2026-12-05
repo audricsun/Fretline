@@ -3,7 +3,7 @@ name: release
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -36,14 +36,14 @@ jobs:
             cache-key: macos-x64
             tauri-cache: ~/Library/Caches/tauri
           - os: ubuntu-22.04
-            target: ""
+            target: ''
             bundles: appimage,deb
             artifact: linux-x64
             label: Linux x64
             cache-key: linux-x64
             tauri-cache: ~/.cache/tauri
           - os: windows-latest
-            target: ""
+            target: ''
             bundles: nsis
             artifact: windows-x64
             label: Windows x64
@@ -76,7 +76,7 @@ jobs:
       - name: Cache Rust
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"
+          workspaces: './src-tauri -> target'
           shared-key: ${{ matrix.cache-key }}
           cache-on-failure: true
 

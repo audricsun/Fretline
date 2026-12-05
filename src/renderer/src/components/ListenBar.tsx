@@ -1,14 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  Check,
-  Mic,
-  Repeat2,
-  RotateCcw,
-  SkipForward,
-  TriangleAlert,
-  Volume2,
-  X
-} from 'lucide-react'
+import { Check, Repeat2, RotateCcw, SkipForward, TriangleAlert, Volume2, X } from 'lucide-react'
 import type { Score, ScoreEvent } from '../lib/score'
 import { eventTitle } from '../lib/format'
 import { useFollowMode } from '../hooks/useFollowMode'

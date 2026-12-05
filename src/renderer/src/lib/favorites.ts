@@ -4,7 +4,9 @@ export function readFavorites(): Set<string> {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? '[]') as unknown
     if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((value): value is string => typeof value === 'string' && value.length > 0))
+    return new Set(
+      parsed.filter((value): value is string => typeof value === 'string' && value.length > 0)
+    )
   } catch {
     return new Set()
   }

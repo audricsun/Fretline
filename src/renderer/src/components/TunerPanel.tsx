@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw, X } from 'lucide-react'
-import {
-  GuitarListener,
-  type ListenerStatus,
-  type PitchReading
-} from '../lib/listener'
+import { GuitarListener, type ListenerStatus, type PitchReading } from '../lib/listener'
 import { midiNoteLabel } from '../lib/theory'
 
 type TunerInstrument = 'guitar' | 'ukulele'
@@ -112,11 +108,7 @@ export function TunerPanel({ onClose }: TunerPanelProps): React.JSX.Element {
 
   const inTune = Boolean(match && Math.abs(match.cents) <= 5)
   const needle = match ? Math.max(-50, Math.min(50, match.cents)) / 50 : 0
-  const displayLabel = match
-    ? match.target.label
-    : reading
-      ? midiNoteLabel(reading.midi)
-      : null
+  const displayLabel = match ? match.target.label : reading ? midiNoteLabel(reading.midi) : null
   const displayNote = displayLabel ? noteParts(displayLabel) : null
 
   let statusText = 'Play a string'

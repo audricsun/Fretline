@@ -56,7 +56,7 @@ jobs:
       - name: Cache Rust
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"
+          workspaces: './src-tauri -> target'
           shared-key: ${{ matrix.cache-key }}
           cache-on-failure: true
 

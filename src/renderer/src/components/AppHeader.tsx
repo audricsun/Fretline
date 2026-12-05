@@ -140,7 +140,11 @@ export function AppHeader({
               className={`title-like ${liked ? 'is-liked' : ''}`}
               onClick={onToggleFavorite}
               aria-pressed={liked}
-              aria-label={liked ? `Remove ${entry.title} from liked tracks` : `Add ${entry.title} to liked tracks`}
+              aria-label={
+                liked
+                  ? `Remove ${entry.title} from liked tracks`
+                  : `Add ${entry.title} to liked tracks`
+              }
               title={liked ? 'Remove from liked' : 'Add to liked'}
             >
               <Heart size={17} strokeWidth={1.9} fill={liked ? 'currentColor' : 'none'} />
@@ -318,7 +322,9 @@ export function AppHeader({
                         onClick={() => onThemeChange(name)}
                         aria-pressed={theme === name}
                       >
-                        <span className={`settings-theme__swatch settings-theme__swatch--${name}`} />
+                        <span
+                          className={`settings-theme__swatch settings-theme__swatch--${name}`}
+                        />
                         <span>{THEME_LABELS[name]}</span>
                       </button>
                     ))}
@@ -436,7 +442,10 @@ export function AppHeader({
           </div>
         </div>
 
-        <div className="app-version" title={appInfo ? `${appInfo.name} ${appInfo.version}` : undefined}>
+        <div
+          className="app-version"
+          title={appInfo ? `${appInfo.name} ${appInfo.version}` : undefined}
+        >
           <span className="app-version__name">Fretline</span>
           <span className="app-version__number">{appInfo ? `v${appInfo.version}` : '…'}</span>
         </div>

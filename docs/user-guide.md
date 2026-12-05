@@ -117,13 +117,13 @@ Microphone audio is analyzed in memory and is never recorded or sent anywhere.
 
 ## Keyboard shortcuts
 
-| Key | Action |
-| --- | --- |
-| Space | Play / pause |
-| ← / → | Previous / next measure |
-| L | Loop the current measure |
-| M | Metronome |
-| F | Auto Follow |
-| Esc | Exit Auto Follow |
-| / | Open the library and focus search |
+| Key         | Action                                            |
+| ----------- | ------------------------------------------------- |
+| Space       | Play / pause                                      |
+| ← / →       | Previous / next measure                           |
+| L           | Loop the current measure                          |
+| M           | Metronome                                         |
+| F           | Auto Follow                                       |
+| Esc         | Exit Auto Follow                                  |
+| /           | Open the library and focus search                 |
 | ⌘, / Ctrl+, | Open settings (theme, library folder, statistics) |

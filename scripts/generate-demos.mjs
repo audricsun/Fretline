@@ -79,7 +79,8 @@ const demos = []
     title: 'Open Chord Warm-Up',
     subtitle: 'Fundamentals · C major',
     difficulty: 'Beginner',
-    description: 'Cycle the four most useful open shapes. Let every string ring and keep your thumb behind the neck.',
+    description:
+      'Cycle the four most useful open shapes. Let every string ring and keep your thumb behind the neck.',
     file,
     bpm: 78,
     key: 'C major',
@@ -89,7 +90,11 @@ const demos = []
 
 // 2 — Twinkle, Twinkle, Little Star (public domain)
 {
-  const C = 60, D = 62, E = 64, F = 65, G = 67
+  const C = 60,
+    D = 62,
+    E = 64,
+    F = 65,
+    G = 67
   const notes = [
     ...line(0, [1], [C, C, G, G]),
     ...line(4, [1], [69, 69]),
@@ -121,7 +126,8 @@ const demos = []
     title: 'Twinkle, Twinkle',
     subtitle: 'First melody · public domain',
     difficulty: 'Beginner',
-    description: 'A gentle first melody in open position. Watch the string changes in the tab and keep your picking hand relaxed.',
+    description:
+      'A gentle first melody in open position. Watch the string changes in the tab and keep your picking hand relaxed.',
     file,
     bpm: 102,
     key: 'C major',
@@ -131,7 +137,11 @@ const demos = []
 
 // 3 — Ode to Joy (public domain)
 {
-  const C = 60, D = 62, E = 64, F = 65, G = 67
+  const C = 60,
+    D = 62,
+    E = 64,
+    F = 65,
+    G = 67
   const notes = [
     ...line(0, [1], [E, E, F, G]),
     ...line(4, [1], [G, F, E, D]),
@@ -155,7 +165,8 @@ const demos = []
     title: 'Ode to Joy',
     subtitle: 'First melody · public domain',
     difficulty: 'Beginner',
-    description: 'Beethoven’s theme reduced to open-position quarter notes. A clean study for alternating pick direction.',
+    description:
+      'Beethoven’s theme reduced to open-position quarter notes. A clean study for alternating pick direction.',
     file,
     bpm: 96,
     key: 'C major',
@@ -194,7 +205,8 @@ const demos = []
     title: 'Travis Picking Study',
     subtitle: 'Fingerstyle · alternating bass',
     difficulty: 'Intermediate',
-    description: 'A repeating thumb-and-fingers pattern over C–G–Am–F. Keep the bass steady and let the treble notes fall between it.',
+    description:
+      'A repeating thumb-and-fingers pattern over C–G–Am–F. Keep the bass steady and let the treble notes fall between it.',
     file,
     bpm: 84,
     key: 'C major',
@@ -232,7 +244,8 @@ const demos = []
     title: 'Blues Boogie in A',
     subtitle: 'Blues · 12-bar form',
     difficulty: 'Intermediate',
-    description: 'A classic 12-bar boogie in A. Same pattern, three chord roots — a great workout for the fretting hand.',
+    description:
+      'A classic 12-bar boogie in A. Same pattern, three chord roots — a great workout for the fretting hand.',
     file,
     bpm: 96,
     key: 'A major',
@@ -259,7 +272,8 @@ const demos = []
     title: 'Pentatonic Warm-Up',
     subtitle: 'Scales · A minor pentatonic',
     difficulty: 'Beginner',
-    description: 'A two-octave shape at the fifth position. Say the note names out loud as you climb and descend.',
+    description:
+      'A two-octave shape at the fifth position. Say the note names out loud as you climb and descend.',
     file,
     bpm: 92,
     key: 'A minor',
@@ -298,7 +312,8 @@ const demos = []
     title: 'String-Crossing Etude',
     subtitle: 'Technique · arpeggios',
     difficulty: 'Advanced',
-    description: 'Open-string arpeggios at a quick clip. Aim for an even attack and let the right hand lead the crossing.',
+    description:
+      'Open-string arpeggios at a quick clip. Aim for an even attack and let the right hand lead the crossing.',
     file,
     bpm: 138,
     key: 'E minor',

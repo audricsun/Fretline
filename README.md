@@ -1,5 +1,11 @@
 # Fretline
 
+[![Build](https://github.com/audricsun/Fretline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/audricsun/Fretline/actions/workflows/ci.yml)
+[![Static checks](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml/badge.svg?branch=main)](https://github.com/audricsun/Fretline/actions/workflows/static-check.yml)
+[![Release](https://github.com/audricsun/Fretline/actions/workflows/release.yml/badge.svg)](https://github.com/audricsun/Fretline/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/audricsun/Fretline?sort=semver)](https://github.com/audricsun/Fretline/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A local-first desktop guitar coach for macOS, Linux and Windows. Fretline reads a
 MIDI or Guitar Pro library, turns each piece into a synchronized staff + guitar
 tablature arrangement, and plays it back with recorded acoustic guitar and piano
@@ -52,14 +58,14 @@ layout and the arrangement pipeline.
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [User guide](docs/user-guide.md) | Library, score, key and octave, sounds, themes, practice tools, microphone, shortcuts |
-| [Development](docs/development.md) | Run, build, package, architecture and arrangement pipeline |
-| [Releasing](docs/releasing.md) | Version bumps, tags and the release workflow |
-| [Changelog](CHANGELOG.md) | Release history |
-| [Test music sources](docs/test-music-sources.md) | Public Guitar Pro and MIDI collections for import testing |
-| [Credits](docs/credits.md) | Samples, third-party components and licenses |
+| Document                                         | Contents                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| [User guide](docs/user-guide.md)                 | Library, score, key and octave, sounds, themes, practice tools, microphone, shortcuts |
+| [Development](docs/development.md)               | Run, build, package, architecture and arrangement pipeline                            |
+| [Releasing](docs/releasing.md)                   | Version bumps, tags and the release workflow                                          |
+| [Changelog](CHANGELOG.md)                        | Release history                                                                       |
+| [Test music sources](docs/test-music-sources.md) | Public Guitar Pro and MIDI collections for import testing                             |
+| [Credits](docs/credits.md)                       | Samples, third-party components and licenses                                          |
 
 ## License
 

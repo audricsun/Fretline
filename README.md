@@ -84,9 +84,14 @@ works with the seven built-in studies if the folder is empty.
 Each [GitHub release](https://github.com/audricsun/Fretline/releases) includes
 native builds for:
 
-- macOS Apple Silicon and Intel (`.dmg`, `.zip`)
+- macOS Apple Silicon and Intel (`.dmg`)
 - Ubuntu / Debian x86_64 (`.AppImage`, `.deb`)
 - Windows x86_64 (NSIS `.exe`)
+
+Each release also carries the signed updater artifacts (`.app.tar.gz` and `.sig`
+on macOS, the AppImage/`.deb` signatures on Linux, and the NSIS `.exe` signature on
+Windows). Those are consumed by the in-app updater, not by people installing for
+the first time.
 
 The macOS builds are ad-hoc signed but not notarized, and the Linux and Windows
 builds are unsigned. Your OS may show an unidentified-developer or SmartScreen
@@ -96,11 +101,10 @@ warning on first launch.
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev          # Tauri 2 + Vite
 ```
 
-If pnpm skipped Electron's postinstall, run `node node_modules/electron/install.js`
-once before `pnpm dev`. The prebuilt app in `dist/` does not need this step.
+The Rust shell lives in `src-tauri/`.
 
 Build, sign and install a local macOS app:
 
@@ -109,26 +113,24 @@ make install     # build + ad-hoc sign + copy to /Applications
 make open
 ```
 
-Other macOS targets: `make package` (signed app in `dist/mac-<arch>`), `make dmg`
-(signed `.dmg`/`.zip`), `make sign`, `make verify`, `make clean`.
+Other targets: `make package` (macOS `.app`), `make dmg` (macOS `.dmg`),
+`make linux` (AppImage + `.deb` on Linux), `make win` (NSIS `.exe` on Windows),
+`make debug` (unsigned debug `.app`), `make clean`.
 
-Build installers locally for the current platform, or build a specific platform's
-installers on that platform:
+Build installers locally for the current platform:
 
 ```bash
-pnpm package         # unpacked app for the current platform
-pnpm package:dmg     # macOS .dmg + .zip
-pnpm package:linux   # Linux .AppImage + .deb
-pnpm package:win     # Windows NSIS .exe
+pnpm tauri build --bundles app
+pnpm tauri build --bundles dmg,app
+pnpm tauri build --bundles appimage,deb
+pnpm tauri build --bundles nsis
 ```
 
-`electron-builder` uses the Electron runtime installed by pnpm in
-`node_modules/electron/dist`, so each build runs on a native runner where that
-runtime matches the target architecture. `mac.identity` stays `null`; the
-`afterPack` hook (`scripts/after-pack.cjs`) ad-hoc signs the finished macOS app
-so macOS treats it as a valid bundle. A macOS build you distribute to other
-machines still needs a Developer ID certificate and notarization. Linux and
-Windows builds are unsigned.
+Tauri uses the system WebView: WKWebView on macOS, WebView2 on Windows, and
+WebKitGTK 4.1 on Linux. Linux builds require `libwebkit2gtk-4.1-dev`,
+`libappindicator3-dev`, `librsvg2-dev`, `patchelf` and `xdg-utils`. macOS builds
+are ad-hoc signed in `tauri.conf.json`; a distributed build still needs a
+Developer ID certificate and notarization. Linux and Windows builds are unsigned.
 
 Regenerate the built-in demo MIDIs:
 
@@ -138,24 +140,42 @@ pnpm demos
 
 ## Releasing
 
-Tags drive the release. Bump `version` in `package.json` so it matches the
+Tags drive the release. Bump the version in all three places so they match the
 tag, then push both:
 
 ```bash
-git tag -a v1.0.5 -m "Fretline v1.0.5" -m "What changed in this release."
-git push origin main v1.0.5
+# package.json, src-tauri/tauri.conf.json and src-tauri/Cargo.toml
+git tag -a v1.1.0 -m "Fretline v1.1.0" -m "What changed in this release."
+git push origin main v1.1.0
 ```
 
 `.github/workflows/release.yml` builds native installers in parallel:
 
-- macOS Apple Silicon (`.dmg`, `.zip`) on `macos-latest`
-- macOS Intel (`.dmg`, `.zip`) on `macos-15-intel`
-- Ubuntu / Linux x86_64 (`.AppImage`, `.deb`) on `ubuntu-latest`
-- Windows x86_64 (NSIS `.exe`) on `windows-latest`
+- macOS Apple Silicon (`.app`, `.dmg`, `.app.tar.gz` updater) on `macos-latest`
+- macOS Intel (`.app`, `.dmg`, `.app.tar.gz` updater) on `macos-15-intel`
+- Ubuntu / Linux x86_64 (`.AppImage`, `.deb`) on `ubuntu-22.04`
+- Windows x86_64 (NSIS `.exe` updater) on `windows-latest`
 
-A final job downloads all four builds and creates one GitHub Release with every
-installer attached. The macOS jobs ad-hoc sign their app bundles, and the build
-fails if the tag and `package.json` version disagree.
+A final job downloads all builds, generates the signed `latest.json` updater
+manifest, uploads everything to a draft GitHub Release, then publishes it. The
+build fails if the tag and the three version files disagree.
+
+Updater signing needs `TAURI_SIGNING_PRIVATE_KEY`,
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` and `TAURI_UPDATER_PUBKEY` in the repository
+secrets. The workflow writes the public key into a generated release config; it is
+also safe to commit it in `src-tauri/tauri.conf.json` once your production key is
+chosen. Keep the private key backed up offline; losing it means existing installs
+can no longer update. The updater artifacts are consumed from:
+
+```text
+https://github.com/audricsun/Fretline/releases/latest/download/latest.json
+```
+
+Background update checks are silent. Missing or invalid update metadata is treated
+as "no update"; diagnostics are written to `updater.log` in the app-data directory
+(for example `~/Library/Application Support/fretline/updater.log` on macOS). The
+first Tauri release must contain `latest.json` before any installed build can
+update.
 
 Running the workflow manually from the Actions tab builds all four artifact
 sets without creating a release.

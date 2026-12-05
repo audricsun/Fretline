@@ -1,22 +1,19 @@
 {
   "name": "fretline",
-  "version": "1.0.6",
+  "version": "1.1.0-dev.0",
   "description": "Fretline — a desktop guitar coach with synchronized staff, tablature and practice tools.",
-  "main": "./out/main/index.js",
   "author": "Fretline",
   "license": "MIT",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "start": "electron-vite preview",
-    "screenshot": "electron-vite build && SCREENSHOT_PATH=./screenshot.png electron .",
-    "demos": "node scripts/generate-demos.mjs",
-    "package": "electron-vite build && electron-builder --dir",
-    "package:dmg": "electron-vite build && electron-builder --mac",
-    "package:linux": "electron-vite build && electron-builder --linux",
-    "package:win": "electron-vite build && electron-builder --win"
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "dev:web": "vite --port 1420",
+    "build:web": "vite build",
+    "tauri": "tauri",
+    "demos": "node scripts/generate-demos.mjs"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "@coderline/alphatab": "^1.9.0",
     "@fontsource-variable/fraunces": "5.3.0",
     "@fontsource-variable/instrument-sans": "5.3.0",
@@ -27,99 +24,14 @@
     "vexflow": "4.2.5"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "22.10.5",
     "@types/react": "19.0.2",
     "@types/react-dom": "19.0.2",
     "@vitejs/plugin-react": "5.1.1",
-    "electron": "41.3.0",
-    "electron-builder": "26.0.12",
-    "electron-vite": "6.0.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "typescript": "5.7.3",
     "vite": "7.2.2"
-  },
-  "build": {
-    "appId": "studio.fretline.app",
-    "productName": "Fretline",
-    "afterPack": "./scripts/after-pack.cjs",
-    "publish": null,
-    "directories": {
-      "buildResources": "build"
-    },
-    "files": [
-      "out/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "resources/demos",
-        "to": "demos"
-      },
-      {
-        "from": "resources/samples",
-        "to": "samples"
-      }
-    ],
-    "mac": {
-      "category": "public.app-category.music",
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
-      "darkModeSupport": true,
-      "extendInfo": {
-        "NSMicrophoneUsageDescription": "Fretline listens to your guitar so the score can follow your playing.",
-        "NSDocumentsFolderUsageDescription": "Fretline reads MIDI files from your MIDI library folder."
-      },
-      "identity": null
-    },
-    "dmg": {
-      "background": null,
-      "window": {
-        "width": 540,
-        "height": 380
-      }
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
-      "category": "AudioVideo",
-      "synopsis": "A local-first desktop guitar coach",
-      "description": "Fretline turns MIDI and Guitar Pro files into synchronized staff and guitar tablature with practice tools.",
-      "maintainer": "Fretline <audric.s@outlook.com>",
-      "vendor": "Fretline",
-      "executableName": "fretline",
-      "icon": "build/icon.png"
-    },
-    "deb": {
-      "packageCategory": "sound"
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "artifactName": "${productName}-${version}-win-${arch}.${ext}",
-      "icon": "build/icon.ico"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
-    },
-    "electronDist": "node_modules/electron/dist"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "electron"
-    ]
   }
 }

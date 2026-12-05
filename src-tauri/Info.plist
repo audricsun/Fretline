@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Fretline listens to your guitar so the score can follow your playing.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Fretline reads MIDI files from your MIDI library folder.</string>
+</dict>
+</plist>

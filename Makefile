@@ -1,34 +1,34 @@
-# Fretline build helpers.
-#
-# `make package` and `make dmg` run electron-builder, whose `afterPack` hook
-# (scripts/after-pack.cjs) ad-hoc signs the .app automatically.
-# `make install` copies the signed bundle to /Applications.
+# Fretline build helpers for the Tauri 2 Rust shell.
 
 APP_NAME      ?= Fretline
 HOST_ARCH     := $(shell uname -m)
 ifeq ($(HOST_ARCH),arm64)
-DIST_DIR      ?= dist/mac-arm64
+  BUNDLE_DIR  ?= src-tauri/target/release/bundle/macos
+  DEBUG_DIR   ?= src-tauri/target/debug/bundle/macos
 else
-DIST_DIR      ?= dist/mac
+  BUNDLE_DIR  ?= src-tauri/target/release/bundle/macos
+  DEBUG_DIR   ?= src-tauri/target/debug/bundle/macos
 endif
-DIST_APP      ?= $(DIST_DIR)/$(APP_NAME).app
+DIST_APP      ?= $(BUNDLE_DIR)/$(APP_NAME).app
+DEBUG_APP     ?= $(DEBUG_DIR)/$(APP_NAME).app
 INSTALLED_APP ?= /Applications/$(APP_NAME).app
 LSREGISTER    := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
-.PHONY: help dev build package dmg sign verify install open clean
+.PHONY: help dev build package dmg linux win install open debug clean
 
 help:
 	@echo "Usage: make <target>"
 	@echo ""
-	@echo "  dev       Run the app in development mode"
-	@echo "  build     Compile main/preload/renderer into out/"
-	@echo "  package   Build a signed .app into dist/mac-<arch>/"
-	@echo "  dmg       Build signed .dmg and .zip installers"
-	@echo "  sign      Re-sign the packaged .app ad-hoc"
-	@echo "  verify    Verify the packaged .app signature"
-	@echo "  install   Build, sign and copy the app to /Applications"
-	@echo "  open      Launch the installed app"
-	@echo "  clean     Remove build output"
+	@echo "  dev          Run the Tauri app in development mode"
+	@echo "  build        Compile the Tauri app and installers"
+	@echo "  package      Build a macOS .app into src-tauri/target/release/bundle/macos"
+	@echo "  dmg          Build macOS .dmg"
+	@echo "  linux        Build Linux AppImage and .deb on Linux"
+	@echo "  win          Build the Windows NSIS installer on Windows"
+	@echo "  debug        Build an unsigned debug .app for local smoke tests"
+	@echo "  install      Build and copy the macOS app to /Applications"
+	@echo "  open         Launch the installed app"
+	@echo "  clean        Remove build output"
 
 dev:
 	pnpm dev
@@ -37,19 +37,19 @@ build:
 	pnpm build
 
 package:
-	pnpm package
+	pnpm tauri build --bundles app
 
 dmg:
-	pnpm package:dmg
+	pnpm tauri build --bundles dmg,app
 
-sign:
-	@test -d "$(DIST_APP)" || (echo "missing $(DIST_APP) — run 'make package' first"; exit 1)
-	node scripts/sign-app.cjs "$(DIST_APP)"
-	codesign --verify --deep --strict --verbose=2 "$(DIST_APP)"
+linux:
+	pnpm tauri build --bundles appimage,deb
 
-verify:
-	@test -d "$(DIST_APP)" || (echo "missing $(DIST_APP) — run 'make package' first"; exit 1)
-	codesign --verify --deep --strict --verbose=2 "$(DIST_APP)"
+win:
+	pnpm tauri build --bundles nsis
+
+debug:
+	pnpm tauri build --debug --bundles app
 
 install: package
 	@test -d "$(DIST_APP)" || (echo "missing $(DIST_APP)"; exit 1)
@@ -65,4 +65,4 @@ open:
 	open "$(INSTALLED_APP)"
 
 clean:
-	rm -rf out dist
+	rm -rf dist src-tauri/target

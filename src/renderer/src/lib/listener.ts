@@ -1,4 +1,5 @@
 import { CHROMATIC_SHARP, midiNoteLabel } from './theory'
+import { desktop } from './desktop'
 
 export interface PitchReading {
   frequency: number
@@ -128,8 +129,8 @@ export class GuitarListener {
     this.options.onStatus('requesting')
 
     try {
-      if (window.api?.media?.requestMicrophone) {
-        await window.api.media.requestMicrophone()
+      if (desktop.media?.requestMicrophone) {
+        await desktop.media.requestMicrophone()
       }
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: {

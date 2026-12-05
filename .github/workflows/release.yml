@@ -130,8 +130,8 @@ jobs:
               case "$(basename "$file")" in
                 *-mac-arm64.dmg) label="macOS Apple Silicon (arm64)" ;;
                 *-mac-x64.dmg) label="macOS Intel (x64)" ;;
-                *-linux-x64.AppImage) label="Ubuntu / Linux x86_64 (AppImage)" ;;
-                *-linux-x64.deb) label="Ubuntu / Debian x86_64 (.deb)" ;;
+                *-linux-*.AppImage) label="Ubuntu / Linux (AppImage)" ;;
+                *-linux-*.deb) label="Ubuntu / Debian (.deb)" ;;
                 *-win-x64.exe) label="Windows x86_64 installer" ;;
                 *) continue ;;
               esac
@@ -153,10 +153,10 @@ jobs:
             echo "the Debian package:"
             echo
             echo '```bash'
-            echo 'chmod +x Fretline-*-linux-x64.AppImage'
-            echo './Fretline-*-linux-x64.AppImage'
+            echo 'chmod +x Fretline-*-linux-*.AppImage'
+            echo './Fretline-*-linux-*.AppImage'
             echo '# or'
-            echo 'sudo apt install ./Fretline-*-linux-x64.deb'
+            echo 'sudo apt install ./Fretline-*-linux-*.deb'
             echo '```'
             echo
             echo "**Windows** - run the \`.exe\` installer. The build is unsigned, so"

@@ -11,8 +11,10 @@
     "start": "electron-vite preview",
     "screenshot": "electron-vite build && SCREENSHOT_PATH=./screenshot.png electron .",
     "demos": "node scripts/generate-demos.mjs",
-    "package": "electron-vite build && electron-builder --mac --dir",
-    "package:dmg": "electron-vite build && electron-builder --mac"
+    "package": "electron-vite build && electron-builder --dir",
+    "package:dmg": "electron-vite build && electron-builder --mac",
+    "package:linux": "electron-vite build && electron-builder --linux",
+    "package:win": "electron-vite build && electron-builder --win"
   },
   "dependencies": {
     "@coderline/alphatab": "^1.9.0",
@@ -67,6 +69,7 @@
         "dmg",
         "zip"
       ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
       "darkModeSupport": true,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Fretline listens to your guitar so the score can follow your playing.",
@@ -80,6 +83,37 @@
         "width": 540,
         "height": 380
       }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}",
+      "category": "AudioVideo",
+      "synopsis": "A local-first desktop guitar coach",
+      "description": "Fretline turns MIDI and Guitar Pro files into synchronized staff and guitar tablature with practice tools.",
+      "maintainer": "Fretline <audric.s@outlook.com>",
+      "vendor": "Fretline",
+      "executableName": "fretline",
+      "icon": "build/icon.png"
+    },
+    "deb": {
+      "packageCategory": "sound"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "${productName}-${version}-win-${arch}.${ext}",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "electronDist": "node_modules/electron/dist"
   },

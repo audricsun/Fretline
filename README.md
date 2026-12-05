@@ -1,8 +1,9 @@
 # Fretline
 
-A local-first desktop guitar coach for macOS. Fretline reads a MIDI or Guitar Pro
-library, turns each piece into a synchronized staff + guitar tablature arrangement,
-and plays it back with recorded acoustic guitar and piano samples.
+A local-first desktop guitar coach for macOS, Linux and Windows. Fretline reads a
+MIDI or Guitar Pro library, turns each piece into a synchronized staff + guitar
+tablature arrangement, and plays it back with recorded acoustic guitar and piano
+samples.
 
 ![Fretline](build/screenshot.png)
 
@@ -78,6 +79,19 @@ card in the library panel to refresh or switch folders. Both MIDI and Guitar Pro
 files can be dropped into the folder or imported with **Import music**. The app also
 works with the seven built-in studies if the folder is empty.
 
+## Install a release
+
+Each [GitHub release](https://github.com/audricsun/Fretline/releases) includes
+native builds for:
+
+- macOS Apple Silicon and Intel (`.dmg`, `.zip`)
+- Ubuntu / Debian x86_64 (`.AppImage`, `.deb`)
+- Windows x86_64 (NSIS `.exe`)
+
+The macOS builds are ad-hoc signed but not notarized, and the Linux and Windows
+builds are unsigned. Your OS may show an unidentified-developer or SmartScreen
+warning on first launch.
+
 ## Run it
 
 ```bash
@@ -95,15 +109,26 @@ make install     # build + ad-hoc sign + copy to /Applications
 make open
 ```
 
-Other targets: `make package` (signed app in `dist/mac-arm64`), `make dmg`
+Other macOS targets: `make package` (signed app in `dist/mac-<arch>`), `make dmg`
 (signed `.dmg`/`.zip`), `make sign`, `make verify`, `make clean`.
 
-`pnpm package` uses the Electron distribution already installed in
-`node_modules/electron/dist`, so it does not need to download Electron again.
-`mac.identity` stays `null`; the `afterPack` hook (`scripts/after-pack.cjs`)
-ad-hoc signs the finished app so macOS treats it as a valid bundle. A build you
-distribute to other machines still needs a Developer ID certificate and
-notarization.
+Build installers locally for the current platform, or build a specific platform's
+installers on that platform:
+
+```bash
+pnpm package         # unpacked app for the current platform
+pnpm package:dmg     # macOS .dmg + .zip
+pnpm package:linux   # Linux .AppImage + .deb
+pnpm package:win     # Windows NSIS .exe
+```
+
+`electron-builder` uses the Electron runtime installed by pnpm in
+`node_modules/electron/dist`, so each build runs on a native runner where that
+runtime matches the target architecture. `mac.identity` stays `null`; the
+`afterPack` hook (`scripts/after-pack.cjs`) ad-hoc signs the finished macOS app
+so macOS treats it as a valid bundle. A macOS build you distribute to other
+machines still needs a Developer ID certificate and notarization. Linux and
+Windows builds are unsigned.
 
 Regenerate the built-in demo MIDIs:
 
@@ -121,19 +146,30 @@ git tag -a v1.0.5 -m "Fretline v1.0.5" -m "What changed in this release."
 git push origin main v1.0.5
 ```
 
-`.github/workflows/release.yml` builds and ad-hoc signs the app on a macOS
-runner and creates a GitHub Release with the `.dmg` and `.zip` attached. The
-build fails if the tag and `package.json` version disagree.
+`.github/workflows/release.yml` builds native installers in parallel:
 
-Running the workflow manually from the Actions tab builds the same artifacts
-without creating a release.
+- macOS Apple Silicon (`.dmg`, `.zip`) on `macos-latest`
+- macOS Intel (`.dmg`, `.zip`) on `macos-15-intel`
+- Ubuntu / Linux x86_64 (`.AppImage`, `.deb`) on `ubuntu-latest`
+- Windows x86_64 (NSIS `.exe`) on `windows-latest`
+
+A final job downloads all four builds and creates one GitHub Release with every
+installer attached. The macOS jobs ad-hoc sign their app bundles, and the build
+fails if the tag and `package.json` version disagree.
+
+Running the workflow manually from the Actions tab builds all four artifact
+sets without creating a release.
 
 ## Microphone permission
 
-The first time you press **Auto Follow** in the transport, macOS asks for microphone access. If
-it was denied, enable Fretline under **System Settings → Privacy & Security →
-Microphone**. Microphone audio is analyzed in memory and is never recorded or sent
-anywhere.
+The first time you press **Auto Follow** in the transport, the app asks for
+microphone access. If it was denied, enable Fretline under:
+
+- macOS: **System Settings → Privacy & Security → Microphone**
+- Windows: **Settings → Privacy & security → Microphone**
+- Linux: your desktop environment's privacy or sound settings
+
+Microphone audio is analyzed in memory and is never recorded or sent anywhere.
 
 ## Keyboard shortcuts
 

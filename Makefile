@@ -5,7 +5,13 @@
 # `make install` copies the signed bundle to /Applications.
 
 APP_NAME      ?= Fretline
-DIST_APP      ?= dist/mac-arm64/$(APP_NAME).app
+HOST_ARCH     := $(shell uname -m)
+ifeq ($(HOST_ARCH),arm64)
+DIST_DIR      ?= dist/mac-arm64
+else
+DIST_DIR      ?= dist/mac
+endif
+DIST_APP      ?= $(DIST_DIR)/$(APP_NAME).app
 INSTALLED_APP ?= /Applications/$(APP_NAME).app
 LSREGISTER    := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
@@ -16,7 +22,7 @@ help:
 	@echo ""
 	@echo "  dev       Run the app in development mode"
 	@echo "  build     Compile main/preload/renderer into out/"
-	@echo "  package   Build a signed .app into dist/mac-arm64/"
+	@echo "  package   Build a signed .app into dist/mac-<arch>/"
 	@echo "  dmg       Build signed .dmg and .zip installers"
 	@echo "  sign      Re-sign the packaged .app ad-hoc"
 	@echo "  verify    Verify the packaged .app signature"

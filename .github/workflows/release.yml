@@ -7,16 +7,40 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  macos:
-    name: macOS release
-    runs-on: macos-latest
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+            arch: arm64
+            label: macOS arm64
+            artifact: mac-arm64
+          - os: macos-15-intel
+            platform: mac
+            arch: x64
+            label: macOS x64
+            artifact: mac-x64
+          - os: ubuntu-latest
+            platform: linux
+            arch: x64
+            label: Linux x64
+            artifact: linux-x64
+          - os: windows-latest
+            platform: win
+            arch: x64
+            label: Windows x64
+            artifact: windows-x64
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -37,14 +61,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Ensure Electron binary
-        run: |
-          if [ ! -f node_modules/electron/dist/Electron.app/Contents/Info.plist ]; then
-            node node_modules/electron/install.js
-          fi
+      - name: Ensure Electron runtime
+        run: node node_modules/electron/install.js
 
       - name: Check tag matches package version
         if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -52,51 +74,99 @@ jobs:
             exit 1
           fi
 
-      - name: Build and ad-hoc sign
-        run: make dmg
+      - name: Build app
+        run: pnpm build
 
-      - name: Upload workflow artifacts
+      - name: Package installers
+        run: pnpm exec electron-builder --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+
+      - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
-          name: Fretline-${{ github.ref_name }}
+          name: Fretline-${{ matrix.artifact }}
           path: |
             dist/*.dmg
             dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.exe
           if-no-files-found: error
 
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Fretline-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          case "$(uname -m)" in
-            arm64) arch_label="Apple Silicon (arm64)" ;;
-            x86_64) arch_label="Intel (x86_64)" ;;
-            *) arch_label="$(uname -m)" ;;
-          esac
-
           notes="$(mktemp)"
           {
             echo "### What's new"
             echo
             git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | tail -n +2
             echo
+            echo "### Downloads"
+            echo
+            echo "| Platform | File |"
+            echo "| --- | --- |"
+            for file in artifacts/*; do
+              case "$(basename "$file")" in
+                *-mac-arm64.dmg) label="macOS Apple Silicon (arm64)" ;;
+                *-mac-x64.dmg) label="macOS Intel (x64)" ;;
+                *-linux-x64.AppImage) label="Ubuntu / Linux x86_64 (AppImage)" ;;
+                *-linux-x64.deb) label="Ubuntu / Debian x86_64 (.deb)" ;;
+                *-win-x64.exe) label="Windows x86_64 installer" ;;
+                *) continue ;;
+              esac
+              echo "| $label | \`$(basename "$file")\` |"
+            done
+            echo
             echo "### Install"
             echo
-            echo "1. Open the \`.dmg\` and drag **Fretline** to **Applications**."
-            echo "2. The build is ad-hoc signed but not notarized. On first launch macOS may"
-            echo "   say the app is damaged or from an unidentified developer. Right-click"
-            echo "   **Fretline** -> **Open**, or run:"
+            echo "**macOS** - open the \`.dmg\` and drag **Fretline** to **Applications**. The"
+            echo "build is ad-hoc signed but not notarized. On first launch macOS may say the"
+            echo "app is damaged or from an unidentified developer. Right-click **Fretline**"
+            echo "-> **Open**, or run:"
             echo
-            echo '   ```bash'
-            echo '   xattr -dr com.apple.quarantine /Applications/Fretline.app'
-            echo '   ```'
+            echo '```bash'
+            echo 'xattr -dr com.apple.quarantine /Applications/Fretline.app'
+            echo '```'
             echo
-            echo "Built by GitHub Actions on macOS, $arch_label. Requires macOS 12 or newer."
+            echo "**Ubuntu / Linux** - make the AppImage executable and run it, or install"
+            echo "the Debian package:"
+            echo
+            echo '```bash'
+            echo 'chmod +x Fretline-*-linux-x64.AppImage'
+            echo './Fretline-*-linux-x64.AppImage'
+            echo '# or'
+            echo 'sudo apt install ./Fretline-*-linux-x64.deb'
+            echo '```'
+            echo
+            echo "**Windows** - run the \`.exe\` installer. The build is unsigned, so"
+            echo "SmartScreen may warn; choose **More info** -> **Run anyway**."
+            echo
+            echo "Built by GitHub Actions on macOS (arm64 and x64), Ubuntu (x64) and Windows (x64)."
           } > "$notes"
 
           gh release create "$GITHUB_REF_NAME" \
             --title "Fretline $GITHUB_REF_NAME" \
             --notes-file "$notes" \
             --verify-tag \
-            dist/*.dmg dist/*.zip
+            artifacts/*

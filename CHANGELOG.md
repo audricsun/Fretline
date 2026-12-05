@@ -3,6 +3,19 @@
 Notable changes to Fretline, newest first. Every version is also published on the
 [GitHub releases page](https://github.com/audricsun/Fretline/releases).
 
+## [1.1.0-dev.1] - 2026-12-05
+
+### Added
+
+- Position explorer in the header with common guitar and ukulele chord voicings,
+  filterable by hand position, root and quality.
+- Library, position explorer and settings screenshots in the README and user guide.
+
+### Changed
+
+- The position trigger now sits beside Library in the header instead of above the
+  tablature.
+
 ## [1.1.0-dev.0] - 2026-12-05
 
 ### Added
@@ -13,8 +26,6 @@ Notable changes to Fretline, newest first. Every version is also published on th
 - Silent background update checks with diagnostics in `updater.log`.
 - Legacy Electron library data and settings import.
 - GB18030/Big5 repair for legacy Guitar Pro track names.
-- Position explorer above the tablature with common guitar and ukulele chord
-  voicings, filterable by hand position, root and quality.
 
 ### Changed
 

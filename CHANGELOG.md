@@ -13,6 +13,8 @@ Notable changes to Fretline, newest first. Every version is also published on th
 - Silent background update checks with diagnostics in `updater.log`.
 - Legacy Electron library data and settings import.
 - GB18030/Big5 repair for legacy Guitar Pro track names.
+- Position explorer above the tablature with common guitar and ukulele chord
+  voicings, filterable by hand position, root and quality.
 
 ### Changed
 

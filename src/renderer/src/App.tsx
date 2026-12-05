@@ -4,6 +4,8 @@ import { GuitarAudio, type LoopRange } from './lib/audio'
 import { SOUND_LABELS, type SoundName } from './lib/sample-maps'
 import { DEFAULT_THEME, THEME_NAMES, type ThemeName } from './lib/theme'
 import { lineScore, parseScore, type KeySelection, type Score, type ScoreEvent } from './lib/score'
+import { UKULELE_TUNING } from './lib/fingering'
+import type { PositionInstrument } from './lib/positions'
 import { findEventIndexAtOrAfter, measureIndexAt } from './lib/score-utils'
 import { markPlayed } from './lib/play-history'
 import { readFavorites, writeFavorites } from './lib/favorites'
@@ -13,6 +15,7 @@ import { Sidebar } from './components/Sidebar'
 import { ScoreView } from './components/ScoreView'
 import { ListenBar } from './components/ListenBar'
 import { Transport } from './components/Transport'
+import { PositionExplorer } from './components/PositionExplorer'
 import { UpdateBanner } from './components/UpdateBanner'
 import { useUpdater } from './hooks/useUpdater'
 import { LoaderCircle } from 'lucide-react'
@@ -139,6 +142,8 @@ export default function App(): React.JSX.Element {
   const [loopSelection, setLoopSelection] = useState<number[]>([])
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [positionsOpen, setPositionsOpen] = useState(false)
+  const [positionFilter, setPositionFilter] = useState<number | null>(null)
   const [favorites, setFavorites] = useState<Set<string>>(readFavorites)
   const [zoom, setZoom] = useState(() =>
     Math.min(1.2, Math.max(0.7, readStoredNumber('fretline:v1:score-zoom', 0.85)))
@@ -191,6 +196,33 @@ export default function App(): React.JSX.Element {
     }
     return stats
   }, [entries, favorites])
+
+  const activePosition = useMemo(() => {
+    if (!score) return 0
+    let current: ScoreEvent | null = null
+    for (const event of score.events) {
+      if (event.startTime <= playhead + 0.025) current = event
+      else break
+    }
+    if (!current) return 0
+    if (current.positionFret !== undefined) return current.positionFret
+    const fretted = current.positions.map((position) => position.fret).filter((fret) => fret > 0)
+    if (fretted.length === 0) return 0
+    const lowest = Math.min(...fretted)
+    return lowest > 2 ? lowest : 0
+  }, [score, playhead])
+
+  const positionInstrument = useMemo<PositionInstrument>(() => {
+    if (score?.tuning?.length === 4 && score.tuning[0] === UKULELE_TUNING[0]) return 'ukulele'
+    return 'guitar'
+  }, [score])
+
+  const openPositions = useCallback(() => {
+    setLibraryOpen(false)
+    setSettingsOpen(false)
+    setPositionFilter(null)
+    setPositionsOpen(true)
+  }, [])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -1003,6 +1035,8 @@ export default function App(): React.JSX.Element {
           score={score}
           isPlaying={isPlaying}
           listenMode={listenMode}
+          activePosition={activePosition}
+          onOpenPositions={openPositions}
           instrument={instrument}
           theme={theme}
           arrangement={arrangement}
@@ -1158,6 +1192,14 @@ export default function App(): React.JSX.Element {
       ) : null}
 
       <UpdateBanner updater={updater} />
+
+      {positionsOpen ? (
+        <PositionExplorer
+          initialInstrument={positionInstrument}
+          initialPosition={positionFilter}
+          onClose={() => setPositionsOpen(false)}
+        />
+      ) : null}
 
       {toast ? <div className="toast">{toast}</div> : null}
     </div>

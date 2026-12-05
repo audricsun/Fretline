@@ -4,12 +4,8 @@ import type { LibraryEntry } from '../../../shared/types'
 import type { Score, ScoreEvent } from '../lib/score'
 import { renderScore, type ScoreLayout } from '../lib/notation'
 import { midiNoteLabel } from '../lib/theory'
-import { UKULELE_TUNING } from '../lib/fingering'
-import type { PositionInstrument } from '../lib/positions'
 import type { LoopRange } from '../lib/audio'
 import { ChordDiagram } from './ChordDiagram'
-import { PositionTrigger } from './PositionTrigger'
-import { PositionExplorer } from './PositionExplorer'
 
 interface ScoreViewProps {
   entry: LibraryEntry | null
@@ -72,8 +68,6 @@ export function ScoreView({
   const [layout, setLayout] = useState<ScoreLayout | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [chordsOpen, setChordsOpen] = useState(false)
-  const [positionsOpen, setPositionsOpen] = useState(false)
-  const [positionFilter, setPositionFilter] = useState<number | null>(null)
   const [tabDraft, setTabDraft] = useState(tabTextScale)
   const shiftRoundRef = useRef(true)
   const renderWidth = width > 0 ? Math.round(width / zoom) : 0
@@ -143,7 +137,6 @@ export function ScoreView({
 
   useEffect(() => {
     setChordsOpen(false)
-    setPositionsOpen(false)
   }, [score])
 
   const targetEvent = listenMode ? (score?.events[practiceIndex] ?? null) : null
@@ -156,27 +149,6 @@ export function ScoreView({
     if (playhead <= 0.001) return score.events[0] ?? null
     return null
   }, [score, listenMode, targetEvent, playhead])
-
-  const activePosition = useMemo(() => {
-    if (!currentEvent) return 0
-    if (currentEvent.positionFret !== undefined) return currentEvent.positionFret
-    const fretted = currentEvent.positions
-      .map((position) => position.fret)
-      .filter((fret) => fret > 0)
-    if (fretted.length === 0) return 0
-    const lowest = Math.min(...fretted)
-    return lowest > 2 ? lowest : 0
-  }, [currentEvent])
-
-  const positionInstrument = useMemo<PositionInstrument>(() => {
-    if (score?.tuning?.length === 4 && score.tuning[0] === UKULELE_TUNING[0]) return 'ukulele'
-    return 'guitar'
-  }, [score])
-
-  const openPositions = useCallback((position: number | null) => {
-    setPositionFilter(position)
-    setPositionsOpen(true)
-  }, [])
 
   const activeMeasureIndex = useMemo(() => {
     if (currentEvent) return currentEvent.measureIndex
@@ -429,7 +401,6 @@ export function ScoreView({
         </div>
       ) : (
         <>
-          <PositionTrigger activePosition={activePosition} onExplore={openPositions} />
           <div className="score-scroll" ref={scrollRef}>
             <div className="score-stage" ref={stageRef} onClick={handleClick}>
               <div
@@ -731,13 +702,6 @@ export function ScoreView({
               </span>
             </div>
           </footer>
-          {positionsOpen ? (
-            <PositionExplorer
-              initialInstrument={positionInstrument}
-              initialPosition={positionFilter}
-              onClose={() => setPositionsOpen(false)}
-            />
-          ) : null}
         </>
       )}
     </section>

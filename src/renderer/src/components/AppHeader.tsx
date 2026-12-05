@@ -8,6 +8,7 @@ import {
   Headphones,
   Heart,
   Library,
+  MapPin,
   Radio,
   RefreshCw,
   RotateCcw,
@@ -17,6 +18,7 @@ import {
 import type { LibraryEntry, MidiFolderInfo } from '../../../shared/types'
 import { SOUND_LABELS, type SoundName } from '../lib/sample-maps'
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from '../lib/theme'
+import { positionShortLabel } from '../lib/positions'
 import type { Score } from '../lib/score'
 import { useAppInfo } from '../hooks/useAppInfo'
 import type { useUpdater } from '../hooks/useUpdater'
@@ -41,6 +43,7 @@ interface AppHeaderProps {
   score: Score | null
   isPlaying: boolean
   listenMode: boolean
+  activePosition: number
   instrument: SoundName
   theme: ThemeName
   arrangement: 'full' | 'line'
@@ -59,6 +62,7 @@ interface AppHeaderProps {
   onOctaveChange: (octaveShift: number) => void
   onResetSettings: () => void
   onOpenLibrary: () => void
+  onOpenPositions: () => void
   onToggleSettings: () => void
   onCloseSettings: () => void
   onChooseFolder: () => void
@@ -77,6 +81,7 @@ export function AppHeader({
   score,
   isPlaying,
   listenMode,
+  activePosition,
   instrument,
   theme,
   arrangement,
@@ -95,6 +100,7 @@ export function AppHeader({
   onOctaveChange,
   onResetSettings,
   onOpenLibrary,
+  onOpenPositions,
   onToggleSettings,
   onCloseSettings,
   onChooseFolder,
@@ -268,6 +274,19 @@ export function AppHeader({
 
       <div className="app-header__aside">
         <div className="header-tools">
+          {score ? (
+            <button
+              type="button"
+              className="library-button"
+              onClick={onOpenPositions}
+              title="Browse guitar and ukulele positions"
+            >
+              <MapPin size={14} />
+              <span>Position</span>
+              <kbd>{positionShortLabel(activePosition)}</kbd>
+            </button>
+          ) : null}
+
           <button
             type="button"
             className="library-button"

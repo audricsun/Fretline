@@ -25,23 +25,27 @@ jobs:
         include:
           - os: ubuntu-22.04
             label: Linux x64
+            cache-key: linux-x64
           - os: windows-latest
             label: Windows x64
+            cache-key: windows-x64
           - os: macos-latest
             label: macOS arm64
+            cache-key: macos-arm64
           - os: macos-15-intel
             label: macOS x64
+            cache-key: macos-x64
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 10.33.2
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -53,6 +57,8 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
+          shared-key: ${{ matrix.cache-key }}
+          cache-on-failure: true
 
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-22.04'
@@ -67,7 +73,7 @@ jobs:
             xdg-utils
 
       - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Type-check renderer
         run: pnpm exec tsc -p tsconfig.web.json --noEmit

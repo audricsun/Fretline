@@ -13,7 +13,7 @@ tree API on 2026-12-05. Counts will drift as repositories change.
 | --- | ---: | --- |
 | [`YetAnotherMorty/Guitar-Pro-Tabs`](https://github.com/YetAnotherMorty/Guitar-Pro-Tabs) | 52,553 | Largest collection found. 26,281 `.gp3`, 26,164 `.gp4`, 69 `.gp5`, 39 `.gtp`; about 113 MB. Artist-first layout: `Guitar Pro Tabs/<letter>/<artist>/`. Includes romanized Chinese artists such as `Chow, Jay`, `Mayday` and `Cheung, Jacky`. No declared license. |
 | [`vanchester/Guitar-Pro-tabulatures-collection`](https://github.com/vanchester/Guitar-Pro-tabulatures-collection) | 3,933 | Russian/mixed collection from 2013. Also contains one MIDI file. No declared license. |
-| [`wx405557858/GTPDataset`](https://github.com/wx405557858/GTPDataset) | 4,697 | The Chinese pop dataset already described in the [README](../README.md#guitar-pro-test-material). Mostly `.gp3`/`.gp4`/`.gp5`. |
+| [`wx405557858/GTPDataset`](https://github.com/wx405557858/GTPDataset) | 4,697 | Chinese pop dataset used for the original Guitar Pro import testing. Mostly `.gp3`/`.gp4`/`.gp5`. |
 | [`Daanikus/guitar-pro-tabs`](https://github.com/Daanikus/guitar-pro-tabs) | 978 | All `.gp5`, mostly rock and metal riffs. Also five MIDI files. |
 | [`AlexMi-Ha/GuitarTabs`](https://github.com/AlexMi-Ha/GuitarTabs) | 82 | Song-name files such as `ACDC - Thunderstruck.gp5`. Nine MIDI files. |
 | [`xenosyntaxerror/guitarprotabs`](https://github.com/xenosyntaxerror/guitarprotabs) | 77 | Personal stash of `.gp` files. |

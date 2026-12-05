@@ -130,7 +130,7 @@ export function AppHeader({
   }, [settingsOpen, onCloseSettings])
 
   return (
-    <header className="app-header">
+    <header className="app-header" data-tauri-drag-region="deep">
       <div className="app-header__main">
         <div className="app-header__title-row">
           <h1>{entry?.title ?? 'Fretline'}</h1>
@@ -298,6 +298,7 @@ export function AppHeader({
                 className="settings-popover settings-popover--header"
                 role="dialog"
                 aria-label="Settings"
+                data-tauri-drag-region="false"
               >
                 <div className="settings-popover__head">
                   <span>Settings</span>

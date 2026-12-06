@@ -1,26 +1,42 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listen } from '@tauri-apps/api/event'
-import type { UpdateInfo, UpdateProgress } from '../../../shared/types'
+import type { UpdateChannel, UpdateInfo, UpdateProgress } from '../../../shared/types'
 import { desktop } from '../lib/desktop'
 
 export function useUpdater(): {
   update: UpdateInfo | null
+  channel: UpdateChannel
   checking: boolean
   installing: boolean
   progress: UpdateProgress | null
   installed: boolean
   error: string | null
   check: () => Promise<void>
+  setChannel: (channel: UpdateChannel) => Promise<void>
   install: () => Promise<void>
   restart: () => Promise<void>
   dismiss: () => void
 } {
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const [channel, setChannelState] = useState<UpdateChannel>('stable')
   const [checking, setChecking] = useState(false)
   const [installing, setInstalling] = useState(false)
   const [progress, setProgress] = useState<UpdateProgress | null>(null)
   const [installed, setInstalled] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let disposed = false
+    void desktop.updater
+      .channel()
+      .then((value) => {
+        if (!disposed) setChannelState(value)
+      })
+      .catch(() => {})
+    return () => {
+      disposed = true
+    }
+  }, [])
 
   useEffect(() => {
     let disposed = false
@@ -70,6 +86,23 @@ export function useUpdater(): {
     }
   }, [])
 
+  const setChannel = useCallback(
+    async (next: UpdateChannel): Promise<void> => {
+      setError(null)
+      setUpdate(null)
+      setInstalled(false)
+      setProgress(null)
+      try {
+        await desktop.updater.setChannel(next)
+        setChannelState(next)
+        await check()
+      } catch (channelError) {
+        setError(String(channelError))
+      }
+    },
+    [check]
+  )
+
   const install = useCallback(async (): Promise<void> => {
     setInstalling(true)
     setError(null)
@@ -95,12 +128,14 @@ export function useUpdater(): {
 
   return {
     update,
+    channel,
     checking,
     installing,
     progress,
     installed,
     error,
     check,
+    setChannel,
     install,
     restart,
     dismiss

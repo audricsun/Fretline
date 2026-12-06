@@ -8,6 +8,7 @@ import type {
   LibraryEntry,
   LibrarySyncResult,
   MidiFolderInfo,
+  UpdateChannel,
   UpdateInfo,
   UpdateProgress
 } from '../../../shared/types'
@@ -52,6 +53,8 @@ export const desktop: GuitarCoachApi = {
     convertFileSrc(await invoke<string>('resource_path', { relative })),
   updater: {
     check: () => invoke<UpdateInfo | null>('updater_check'),
+    channel: () => invoke<UpdateChannel>('updater_channel'),
+    setChannel: (channel: UpdateChannel) => invoke<void>('updater_set_channel', { channel }),
     downloadAndInstall: async (onProgress) => {
       const unlisten = await listen<UpdateProgress>('update:progress', (event) => {
         onProgress?.(event.payload)

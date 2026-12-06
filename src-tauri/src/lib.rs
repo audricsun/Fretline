@@ -27,6 +27,9 @@ pub fn run() {
         .manage(AppState::default())
         .setup(|app| {
             let _ = paths::ensure_user_dirs();
+            if let Ok(mut channel) = app.state::<AppState>().update_channel.write() {
+                *channel = commands::updater::load_channel();
+            }
             commands::updater::spawn_periodic_check(app.handle().clone());
             Ok(())
         })
@@ -45,6 +48,8 @@ pub fn run() {
             commands::library::library_choose_folder,
             commands::library::library_open_folder,
             commands::updater::updater_check,
+            commands::updater::updater_channel,
+            commands::updater::updater_set_channel,
             commands::updater::updater_download_and_install,
             commands::updater::updater_restart,
         ])

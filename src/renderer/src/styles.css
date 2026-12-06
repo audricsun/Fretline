@@ -5821,11 +5821,18 @@ input:focus-visible,
 }
 
 .positions-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+  padding: 8px 6px;
   background: var(--wood-3);
   border-color: var(--line);
 }
 
 .positions-card .chord-diagram {
+  align-self: center;
   width: 100%;
   height: auto;
 }
@@ -5834,8 +5841,9 @@ input:focus-visible,
   flex-direction: column;
   gap: 1px;
   align-items: center;
+  align-self: start;
   width: 100%;
-  margin-bottom: 3px;
+  margin-bottom: 0;
   text-align: center;
 }
 

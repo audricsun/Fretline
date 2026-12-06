@@ -23,7 +23,8 @@
         "fullscreen": false,
         "backgroundColor": "#12100d",
         "titleBarStyle": "Overlay",
-        "hiddenTitle": true
+        "hiddenTitle": true,
+        "zoomHotkeysEnabled": true
       }
     ],
     "security": {

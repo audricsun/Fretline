@@ -161,4 +161,5 @@ Microphone audio is analyzed in memory and is never recorded or sent anywhere.
 | F           | Auto Follow                                       |
 | Esc         | Exit Auto Follow                                  |
 | /           | Open the library and focus search                 |
+| ⌘+ / ⌘-     | Zoom the whole interface in / out                 |
 | ⌘, / Ctrl+, | Open settings (theme, library folder, statistics) |

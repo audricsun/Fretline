@@ -18,10 +18,12 @@ Notable changes to Fretline, newest first. Every version is also published on th
   tablature.
 - Position cards show the chord name above the diagram, with the fret position
   beneath it.
+- Position diagrams are vertically centred in their cards.
 
 ### Fixed
 
 - Active tab notes no longer draw a light background behind the fret numbers.
+- `Cmd` / `Ctrl` + `+` / `-` zooms the whole interface again.
 
 ## [1.1.0-dev.0] - 2026-12-05
 

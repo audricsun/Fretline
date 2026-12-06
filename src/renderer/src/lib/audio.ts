@@ -208,7 +208,7 @@ export class GuitarAudio {
       const ticks = Math.round((event.startTime / 60) * score.bpm * transport.PPQ)
       const id = transport.schedule(
         (time) => {
-          this.triggerEvent(event, time, 1)
+          this.triggerEvent(event, time, 1, event.duration)
         },
         `${Math.max(0, ticks)}i`
       )
@@ -318,7 +318,7 @@ export class GuitarAudio {
   /** Play a single event immediately, used by listen mode and preview buttons. */
   playEvent(event: ScoreEvent, velocityScale = 0.8): void {
     const time = Tone.now() + 0.035
-    this.triggerEvent(event, time, velocityScale)
+    this.triggerEvent(event, time, velocityScale, Math.max(0.8, event.duration))
   }
 
   playMeasure(score: Score, measureIndex: number): void {
@@ -326,7 +326,7 @@ export class GuitarAudio {
     const startTime = score.measures[measureIndex]?.startTime ?? 0
     const base = Tone.now() + 0.05
     for (const event of events) {
-      this.triggerEvent(event, base + (event.startTime - startTime), 0.7)
+      this.triggerEvent(event, base + (event.startTime - startTime), 0.7, event.duration)
     }
   }
 
@@ -335,9 +335,15 @@ export class GuitarAudio {
     return Math.round((seconds / 60) * this.score.bpm * Tone.getTransport().PPQ)
   }
 
-  private triggerEvent(event: ScoreEvent, time: number, velocityScale: number): void {
+  private triggerEvent(
+    event: ScoreEvent,
+    time: number,
+    velocityScale: number,
+    durationSeconds = 0.8
+  ): void {
     const notes = event.midiNotes
     if (notes.length === 0) return
+    const duration = Math.max(0.05, durationSeconds / this.speed)
 
     const sampler =
       this.instrument === 'piano'
@@ -358,11 +364,11 @@ export class GuitarAudio {
     const playNote = (midi: number, at: number): void => {
       const note = Tone.Frequency(midi, 'midi').toNote()
       try {
-        if (sampler) sampler.triggerAttack(note, at, velocity)
-        else this.fallback?.triggerAttack(note, at, velocity)
+        if (sampler) sampler.triggerAttackRelease(note, duration, at, velocity)
+        else this.fallback?.triggerAttackRelease(note, duration, at, velocity)
       } catch {
         try {
-          this.fallback?.triggerAttack(note, at, velocity)
+          this.fallback?.triggerAttackRelease(note, duration, at, velocity)
         } catch {
           // A retrigger or scheduling edge case should never take down the transport.
         }

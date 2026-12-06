@@ -29,6 +29,8 @@ Notable changes to Fretline, newest first. Every version is also published on th
   hisses or keeps the speaker powered while idle.
 - Removed the silent audio keep-alive that could distort playback, and the audio
   engine now initialises on the first Play instead of at launch.
+- Each note now releases after its score duration instead of ringing for the
+  full sample, so dense passages no longer stack into noise.
 
 ## [1.1.0-dev.0] - 2026-12-05
 

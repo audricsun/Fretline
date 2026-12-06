@@ -17,6 +17,7 @@ interface ChordDiagramProps {
 
 const HEIGHT = 118
 const LEFT = 15
+const LEFT_WITHOUT_BASE_FRET = 6
 const TOP = 22
 const STRING_GAP = 12.4
 const FRET_GAP = 15
@@ -34,7 +35,8 @@ export function ChordDiagram({
   tuningLabel
 }: ChordDiagramProps): React.JSX.Element {
   const count = Math.max(4, Math.min(8, stringCount ?? positions?.length ?? 6))
-  const width = LEFT + (count - 1) * STRING_GAP + 4
+  const left = showBaseFret ? LEFT : LEFT_WITHOUT_BASE_FRET
+  const width = left + (count - 1) * STRING_GAP + 4
   const height = tuningLabel ? HEIGHT : 104
 
   const byString = new Map<number, number>()
@@ -105,7 +107,7 @@ export function ChordDiagram({
       {label ? <title>{label}</title> : null}
       <g className="chord-diagram__grid">
         {Array.from({ length: count }, (_, index) => {
-          const x = LEFT + index * STRING_GAP
+          const x = left + index * STRING_GAP
           return (
             <line
               key={`string-${index}`}
@@ -123,8 +125,8 @@ export function ChordDiagram({
           return (
             <line
               key={`fret-${index}`}
-              x1={LEFT}
-              x2={LEFT + STRING_GAP * (count - 1)}
+              x1={left}
+              x2={left + STRING_GAP * (count - 1)}
               y1={y}
               y2={y}
               className={isNut ? 'chord-diagram__nut' : 'chord-diagram__fret'}
@@ -135,7 +137,7 @@ export function ChordDiagram({
 
       {showBaseFret && baseFret > 1 ? (
         <text
-          x={LEFT - 6}
+          x={left - 6}
           y={TOP + FRET_GAP * 0.5 + 3}
           textAnchor="end"
           className="chord-diagram__base"
@@ -148,7 +150,7 @@ export function ChordDiagram({
         <rect
           key={`barre-${barre.fret}`}
           className="chord-diagram__barre"
-          x={LEFT + barre.from * STRING_GAP - 6}
+          x={left + barre.from * STRING_GAP - 6}
           y={dotFor(barre.fret) - 4.6}
           width={(barre.to - barre.from) * STRING_GAP + 12}
           height={9.2}
@@ -158,7 +160,7 @@ export function ChordDiagram({
 
       {Array.from({ length: count }, (_, stringIndex) => {
         const fret = byString.get(stringIndex)
-        const x = LEFT + stringIndex * STRING_GAP
+        const x = left + stringIndex * STRING_GAP
         if (fret === undefined) {
           if (!mutedStrings) return null
           return (

@@ -75,7 +75,8 @@ of the note under the playhead. Click it to open the position explorer.
 - **Filter by root and quality** — narrow the grid to major, minor, dominant 7th,
   major 7th or minor 7th shapes, and to a single root.
 - **Chord diagrams** — every result is drawn as a chord diagram with barres, open
-  strings and muted strings.
+  strings and muted strings. Movable shapes show their barre position as
+  **Capo N**, for example `E shape · Capo 5`.
 - The explorer is a reference library: it does not re-finger the current score.
   Choosing a key or octave still controls the score's own fingering.
 

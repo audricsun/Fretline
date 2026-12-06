@@ -18,6 +18,7 @@ Notable changes to Fretline, newest first. Every version is also published on th
   tablature.
 - Position cards show the chord name above the diagram, with the fret position
   beneath it.
+- Position cards label movable barre positions as `Capo N`.
 - Position diagrams are vertically centred in their cards.
 
 ### Fixed

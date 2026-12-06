@@ -211,7 +211,7 @@ export function PositionExplorer({
                   <strong>{voicing.name}</strong>
                   <span>
                     {voicing.position > 0
-                      ? `${voicing.shapeName} · ${voicing.position}fr`
+                      ? `${voicing.shapeName} · Capo ${voicing.position}`
                       : voicing.shapeName}
                   </span>
                 </figcaption>

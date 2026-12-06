@@ -25,6 +25,10 @@ Notable changes to Fretline, newest first. Every version is also published on th
 
 - Active tab notes no longer draw a light background behind the fret numbers.
 - `Cmd` / `Ctrl` + `+` / `-` zooms the whole interface again.
+- The audio device is released after playback stops, so the app no longer
+  hisses or keeps the speaker powered while idle.
+- Removed the silent audio keep-alive that could distort playback, and the audio
+  engine now initialises on the first Play instead of at launch.
 
 ## [1.1.0-dev.0] - 2026-12-05
 

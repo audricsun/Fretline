@@ -130,7 +130,7 @@ export default function App(): React.JSX.Element {
     if (stored === 'guitar') return 'steel'
     return chosen && isSoundName(stored) ? stored : 'steel'
   })
-  const [audioPreparing, setAudioPreparing] = useState(true)
+  const [audioPreparing, setAudioPreparing] = useState(false)
   const [arrangement, setArrangement] = useState<Arrangement>(() => {
     const chosen = readStoredBoolean('fretline:v4:arrangement-chosen', false)
     const stored = readStoredString('fretline:v4:arrangement', 'full')
@@ -417,29 +417,19 @@ export default function App(): React.JSX.Element {
   }, [tuningNames])
 
   useEffect(() => {
-    let cancelled = false
-    setAudioPreparing(true)
-    void audio
-      .init()
-      .then(() => {
-        if (!cancelled) setAudioPreparing(false)
-      })
-      .catch((instrumentError) => {
-        if (cancelled) return
-        setAudioPreparing(false)
-        showToast(cleanError(instrumentError))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [audio, showToast])
-
-  useEffect(() => {
     return () => {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
       audio.dispose()
     }
   }, [audio])
+
+  useEffect(() => {
+    if (isPlaying || audioPreparing) return
+    const timer = window.setTimeout(() => {
+      void audio.suspend().catch(() => undefined)
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [audio, audioPreparing, isPlaying])
 
   useEffect(() => {
     if (!isPlaying) return

@@ -274,6 +274,23 @@ export class GuitarAudio {
     if (transport.state === 'started') transport.pause()
   }
 
+  /**
+   * Release the audio device after a period of inactivity. WKWebView can keep
+   * the speaker powered (and hissing) even with no notes playing, so suspend
+   * the underlying context once the app has been idle for a moment.
+   */
+  async suspend(): Promise<void> {
+    this.pause()
+    const raw = Tone.getContext().rawContext as unknown as AudioContext
+    if (raw.state === 'running' && typeof raw.suspend === 'function') {
+      try {
+        await raw.suspend()
+      } catch {
+        // The context may already be closed while the window is shutting down.
+      }
+    }
+  }
+
   stop(): void {
     const transport = Tone.getTransport()
     transport.stop()

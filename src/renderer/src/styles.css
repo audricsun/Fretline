@@ -5830,12 +5830,25 @@ input:focus-visible,
   height: auto;
 }
 
+.positions-card figcaption {
+  flex-direction: column;
+  gap: 1px;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 3px;
+  text-align: center;
+}
+
 .positions-card figcaption strong {
   color: var(--cream);
+  font-size: 12px;
+  line-height: 1.1;
 }
 
 .positions-card figcaption span {
   color: var(--muted);
+  font-size: 7px;
+  line-height: 1.2;
 }
 
 .positions-empty {

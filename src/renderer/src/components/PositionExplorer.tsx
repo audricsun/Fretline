@@ -207,6 +207,13 @@ export function PositionExplorer({
           <div className="positions-grid">
             {positions.map((voicing) => (
               <figure className="chord-card positions-card" key={voicing.id}>
+                <figcaption>
+                  <strong>{voicing.name}</strong>
+                  <span>
+                    {voicing.shapeName}
+                    {voicing.position > 0 ? ` · ${positionShortLabel(voicing.position)}` : ''}
+                  </span>
+                </figcaption>
                 <ChordDiagram
                   positions={toTabPositions(voicing)}
                   stringCount={stringCountFor(voicing.instrument)}
@@ -215,13 +222,6 @@ export function PositionExplorer({
                   size="sm"
                   label={`${voicing.name} ${voicing.shapeName}`}
                 />
-                <figcaption>
-                  <strong>{voicing.name}</strong>
-                  <span>
-                    {voicing.shapeName}
-                    {voicing.position > 0 ? ` · ${positionShortLabel(voicing.position)}` : ''}
-                  </span>
-                </figcaption>
               </figure>
             ))}
             {positions.length === 0 ? (

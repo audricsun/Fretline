@@ -59,6 +59,8 @@ export class GuitarAudio {
   private metronomeEnabled = false
   private beatsPerBar = 4
   private instrument: SoundName = 'steel'
+  private sampleStatus: 'unknown' | 'loading' | 'ready' | 'error' = 'unknown'
+  private sampleError = ''
 
   async init(): Promise<void> {
     if (this.initialized) return
@@ -131,12 +133,23 @@ export class GuitarAudio {
       }).connect(this.master)
 
       // Let playback begin even if a machine is unusually slow to decode samples.
-      await Promise.race([
-        Tone.loaded().catch(() => undefined),
-        new Promise<void>((resolve) => {
-          setTimeout(resolve, 14000)
+      this.sampleStatus = 'loading'
+      const loaded = await Promise.race([
+        Tone.loaded()
+          .then(() => 'ready' as const)
+          .catch((error) => {
+            this.sampleError = String(error)
+            return 'error' as const
+          }),
+        new Promise<'timeout'>((resolve) => {
+          setTimeout(() => resolve('timeout'), 14000)
         })
       ])
+      this.sampleStatus = loaded === 'ready' ? 'ready' : 'error'
+      if (loaded === 'timeout') this.sampleError = 'Sample loading timed out'
+      if (this.sampleStatus !== 'ready') {
+        console.warn('Instrument samples failed to load:', this.sampleError)
+      }
 
       this.clickGain = new Tone.Gain(this.metronomeEnabled ? 0.7 : 0).connect(this.limiter)
       this.click = new Tone.Synth({
@@ -180,6 +193,10 @@ export class GuitarAudio {
 
   getInstrument(): SoundName {
     return this.instrument
+  }
+
+  getSampleStatus(): { status: string; error: string } {
+    return { status: this.sampleStatus, error: this.sampleError }
   }
 
   unload(): void {

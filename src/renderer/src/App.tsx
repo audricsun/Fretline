@@ -478,6 +478,10 @@ export default function App(): React.JSX.Element {
     try {
       setAudioPreparing(true)
       await audio.play()
+      const samples = audio.getSampleStatus()
+      if (samples.status !== 'ready') {
+        showToast('Instrument samples could not load. Using the synth fallback.')
+      }
       setIsPlaying(true)
     } catch (playError) {
       showToast(cleanError(playError))

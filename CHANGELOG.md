@@ -31,6 +31,8 @@ Notable changes to Fretline, newest first. Every version is also published on th
   engine now initialises on the first Play instead of at launch.
 - Each note now releases after its score duration instead of ringing for the
   full sample, so dense passages no longer stack into noise.
+- Samples now load when the app runs from a hidden directory such as a
+  development worktree.
 
 ## [1.1.0-dev.0] - 2026-12-05
 

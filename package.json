@@ -30,6 +30,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tonejs/midi": "2.0.28",
     "lucide-react": "0.468.0",
+    "react-markdown": "^10.1.0",
     "tone": "15.1.22",
     "vexflow": "4.2.5"
   },

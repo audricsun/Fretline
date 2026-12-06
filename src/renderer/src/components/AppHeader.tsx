@@ -8,6 +8,8 @@ import {
   Headphones,
   Heart,
   Library,
+  MapPin,
+  Music2,
   Radio,
   RefreshCw,
   RotateCcw,
@@ -17,6 +19,8 @@ import {
 import type { LibraryEntry, MidiFolderInfo } from '../../../shared/types'
 import { SOUND_LABELS, type SoundName } from '../lib/sample-maps'
 import { THEME_LABELS, THEME_NAMES, type ThemeName } from '../lib/theme'
+import { TUNING_NAME_LABELS, TUNING_NAME_STYLES, type TuningNameStyle } from '../lib/theory'
+import { positionShortLabel } from '../lib/positions'
 import type { Score } from '../lib/score'
 import { useAppInfo } from '../hooks/useAppInfo'
 import type { useUpdater } from '../hooks/useUpdater'
@@ -41,8 +45,10 @@ interface AppHeaderProps {
   score: Score | null
   isPlaying: boolean
   listenMode: boolean
+  activePosition: number
   instrument: SoundName
   theme: ThemeName
+  tuningNames: TuningNameStyle
   arrangement: 'full' | 'line'
   keyValue: string
   sourceKeyLabel: string
@@ -55,10 +61,12 @@ interface AppHeaderProps {
   onKeyChange: (value: string) => void
   onInstrumentChange: (instrument: SoundName) => void
   onThemeChange: (theme: ThemeName) => void
+  onTuningNamesChange: (style: TuningNameStyle) => void
   onToggleArrangement: () => void
   onOctaveChange: (octaveShift: number) => void
   onResetSettings: () => void
   onOpenLibrary: () => void
+  onOpenPositions: () => void
   onToggleSettings: () => void
   onCloseSettings: () => void
   onChooseFolder: () => void
@@ -69,6 +77,11 @@ interface AppHeaderProps {
 const OCTAVE_OPTIONS = [0, -1, -2, -3, -4]
 const MAJOR_KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 const MINOR_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B']
+const TUNING_NAME_TITLES: Record<TuningNameStyle, string> = {
+  auto: 'Follow the score key signature',
+  sharps: 'Spell tuning notes with sharps (D♯ G♯ C♯ …)',
+  flats: 'Spell tuning notes with flats (E♭ A♭ D♭ …)'
+}
 
 export function AppHeader({
   entry,
@@ -77,8 +90,10 @@ export function AppHeader({
   score,
   isPlaying,
   listenMode,
+  activePosition,
   instrument,
   theme,
+  tuningNames,
   arrangement,
   keyValue,
   sourceKeyLabel,
@@ -91,10 +106,12 @@ export function AppHeader({
   onKeyChange,
   onInstrumentChange,
   onThemeChange,
+  onTuningNamesChange,
   onToggleArrangement,
   onOctaveChange,
   onResetSettings,
   onOpenLibrary,
+  onOpenPositions,
   onToggleSettings,
   onCloseSettings,
   onChooseFolder,
@@ -268,6 +285,19 @@ export function AppHeader({
 
       <div className="app-header__aside">
         <div className="header-tools">
+          {score ? (
+            <button
+              type="button"
+              className="library-button"
+              onClick={onOpenPositions}
+              title="Browse guitar and ukulele positions"
+            >
+              <MapPin size={14} />
+              <span>Position</span>
+              <kbd>{positionShortLabel(activePosition)}</kbd>
+            </button>
+          ) : null}
+
           <button
             type="button"
             className="library-button"
@@ -330,6 +360,30 @@ export function AppHeader({
                       </button>
                     ))}
                   </div>
+                </section>
+
+                <section className="settings-block">
+                  <div className="settings-block__title">
+                    <Music2 size={11} />
+                    Tuning names
+                  </div>
+                  <div className="settings-presets" role="group" aria-label="Tuning name spelling">
+                    {TUNING_NAME_STYLES.map((style) => (
+                      <button
+                        key={style}
+                        type="button"
+                        className={tuningNames === style ? 'is-active' : ''}
+                        onClick={() => onTuningNamesChange(style)}
+                        aria-pressed={tuningNames === style}
+                        title={TUNING_NAME_TITLES[style]}
+                      >
+                        {TUNING_NAME_LABELS[style]}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="settings-hint">
+                    Auto follows the score key. Sharps and Flats force the tuning spelling.
+                  </p>
                 </section>
 
                 <section className="settings-block">

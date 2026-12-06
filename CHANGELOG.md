@@ -3,6 +3,45 @@
 Notable changes to Fretline, newest first. Every version is also published on the
 [GitHub releases page](https://github.com/audricsun/Fretline/releases).
 
+## [1.1.0-dev.2] - 2026-12-06
+
+### Added
+
+- Tuning-name display setting for sharps or flats in the settings popover.
+
+### Changed
+
+- Position cards show the chord name above the diagram, with the fret position
+  beneath it.
+- Position cards label movable barre positions as `Capo N`.
+- Position diagrams are vertically centred in their cards.
+
+### Fixed
+
+- Active tab notes no longer draw a light background behind the fret numbers.
+- `Cmd` / `Ctrl` + `+` / `-` zooms the whole interface again.
+- The audio device is released after playback stops, so the app no longer
+  hisses or keeps the speaker powered while idle.
+- Removed the silent audio keep-alive that could distort playback, and the audio
+  engine now initialises on the first Play instead of at launch.
+- Each note now releases after its score duration instead of ringing for the
+  full sample, so dense passages no longer stack into noise.
+- Samples now load when the app runs from a hidden directory such as a
+  development worktree, so the sound picker uses the sampled instruments.
+
+## [1.1.0-dev.1] - 2026-12-05
+
+### Added
+
+- Position explorer in the header with common guitar and ukulele chord voicings,
+  filterable by hand position, root and quality.
+- Library, position explorer and settings screenshots in the README and user guide.
+
+### Changed
+
+- The position trigger now sits beside Library in the header instead of above the
+  tablature.
+
 ## [1.1.0-dev.0] - 2026-12-05
 
 ### Added

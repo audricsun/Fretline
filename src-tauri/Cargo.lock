@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "fretline"
-version = "1.1.0-dev.0"
+version = "1.1.0-dev.2"
 dependencies = [
  "anyhow",
  "dirs",

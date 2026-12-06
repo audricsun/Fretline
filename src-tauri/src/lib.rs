@@ -30,6 +30,13 @@ pub fn run() {
             if let Ok(mut channel) = app.state::<AppState>().update_channel.write() {
                 *channel = commands::updater::load_channel();
             }
+            // The configured glob scope cannot match resources that live under a
+            // hidden directory (for example an OpenCode worktree under
+            // ~/.local/share). Allow the resolved resource directory explicitly
+            // so samples load from both dev and packaged builds.
+            if let Ok(resources) = paths::resources_dir(app.handle()) {
+                let _ = app.asset_protocol_scope().allow_directory(&resources, true);
+            }
             commands::updater::spawn_periodic_check(app.handle().clone());
             Ok(())
         })

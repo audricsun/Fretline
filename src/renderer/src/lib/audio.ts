@@ -59,6 +59,8 @@ export class GuitarAudio {
   private metronomeEnabled = false
   private beatsPerBar = 4
   private instrument: SoundName = 'steel'
+  private sampleStatus: 'unknown' | 'loading' | 'ready' | 'error' = 'unknown'
+  private sampleError = ''
 
   async init(): Promise<void> {
     if (this.initialized) return
@@ -131,12 +133,23 @@ export class GuitarAudio {
       }).connect(this.master)
 
       // Let playback begin even if a machine is unusually slow to decode samples.
-      await Promise.race([
-        Tone.loaded().catch(() => undefined),
-        new Promise<void>((resolve) => {
-          setTimeout(resolve, 14000)
+      this.sampleStatus = 'loading'
+      const loaded = await Promise.race([
+        Tone.loaded()
+          .then(() => 'ready' as const)
+          .catch((error) => {
+            this.sampleError = String(error)
+            return 'error' as const
+          }),
+        new Promise<'timeout'>((resolve) => {
+          setTimeout(() => resolve('timeout'), 14000)
         })
       ])
+      this.sampleStatus = loaded === 'ready' ? 'ready' : 'error'
+      if (loaded === 'timeout') this.sampleError = 'Sample loading timed out'
+      if (this.sampleStatus !== 'ready') {
+        console.warn('Instrument samples failed to load:', this.sampleError)
+      }
 
       this.clickGain = new Tone.Gain(this.metronomeEnabled ? 0.7 : 0).connect(this.limiter)
       this.click = new Tone.Synth({
@@ -182,6 +195,10 @@ export class GuitarAudio {
     return this.instrument
   }
 
+  getSampleStatus(): { status: string; error: string } {
+    return { status: this.sampleStatus, error: this.sampleError }
+  }
+
   unload(): void {
     this.stop()
     this.clearSchedule()
@@ -208,7 +225,7 @@ export class GuitarAudio {
       const ticks = Math.round((event.startTime / 60) * score.bpm * transport.PPQ)
       const id = transport.schedule(
         (time) => {
-          this.triggerEvent(event, time, 1)
+          this.triggerEvent(event, time, 1, event.duration)
         },
         `${Math.max(0, ticks)}i`
       )
@@ -274,6 +291,23 @@ export class GuitarAudio {
     if (transport.state === 'started') transport.pause()
   }
 
+  /**
+   * Release the audio device after a period of inactivity. WKWebView can keep
+   * the speaker powered (and hissing) even with no notes playing, so suspend
+   * the underlying context once the app has been idle for a moment.
+   */
+  async suspend(): Promise<void> {
+    this.pause()
+    const raw = Tone.getContext().rawContext as unknown as AudioContext
+    if (raw.state === 'running' && typeof raw.suspend === 'function') {
+      try {
+        await raw.suspend()
+      } catch {
+        // The context may already be closed while the window is shutting down.
+      }
+    }
+  }
+
   stop(): void {
     const transport = Tone.getTransport()
     transport.stop()
@@ -301,7 +335,7 @@ export class GuitarAudio {
   /** Play a single event immediately, used by listen mode and preview buttons. */
   playEvent(event: ScoreEvent, velocityScale = 0.8): void {
     const time = Tone.now() + 0.035
-    this.triggerEvent(event, time, velocityScale)
+    this.triggerEvent(event, time, velocityScale, Math.max(0.8, event.duration))
   }
 
   playMeasure(score: Score, measureIndex: number): void {
@@ -309,7 +343,7 @@ export class GuitarAudio {
     const startTime = score.measures[measureIndex]?.startTime ?? 0
     const base = Tone.now() + 0.05
     for (const event of events) {
-      this.triggerEvent(event, base + (event.startTime - startTime), 0.7)
+      this.triggerEvent(event, base + (event.startTime - startTime), 0.7, event.duration)
     }
   }
 
@@ -318,9 +352,15 @@ export class GuitarAudio {
     return Math.round((seconds / 60) * this.score.bpm * Tone.getTransport().PPQ)
   }
 
-  private triggerEvent(event: ScoreEvent, time: number, velocityScale: number): void {
+  private triggerEvent(
+    event: ScoreEvent,
+    time: number,
+    velocityScale: number,
+    durationSeconds = 0.8
+  ): void {
     const notes = event.midiNotes
     if (notes.length === 0) return
+    const duration = Math.max(0.05, durationSeconds / this.speed)
 
     const sampler =
       this.instrument === 'piano'
@@ -341,11 +381,11 @@ export class GuitarAudio {
     const playNote = (midi: number, at: number): void => {
       const note = Tone.Frequency(midi, 'midi').toNote()
       try {
-        if (sampler) sampler.triggerAttack(note, at, velocity)
-        else this.fallback?.triggerAttack(note, at, velocity)
+        if (sampler) sampler.triggerAttackRelease(note, duration, at, velocity)
+        else this.fallback?.triggerAttackRelease(note, duration, at, velocity)
       } catch {
         try {
-          this.fallback?.triggerAttack(note, at, velocity)
+          this.fallback?.triggerAttackRelease(note, duration, at, velocity)
         } catch {
           // A retrigger or scheduling edge case should never take down the transport.
         }

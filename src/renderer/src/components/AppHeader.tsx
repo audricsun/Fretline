@@ -404,6 +404,34 @@ export function AppHeader({
                     </strong>
                     <small>Current version {appInfo?.version ?? '…'}</small>
                   </div>
+                  <div className="settings-channel">
+                    <span className="settings-channel__label">Update channel</span>
+                    <div
+                      className="settings-actions settings-actions--channel"
+                      role="group"
+                      aria-label="Update channel"
+                    >
+                      <button
+                        type="button"
+                        className={`settings-action ${updater.channel === 'stable' ? 'is-active' : ''}`}
+                        onClick={() => void updater.setChannel('stable')}
+                        disabled={updater.checking || updater.installing}
+                        aria-pressed={updater.channel === 'stable'}
+                      >
+                        Stable
+                      </button>
+                      <button
+                        type="button"
+                        className={`settings-action ${updater.channel === 'dev' ? 'is-active' : ''}`}
+                        onClick={() => void updater.setChannel('dev')}
+                        disabled={updater.checking || updater.installing}
+                        aria-pressed={updater.channel === 'dev'}
+                      >
+                        Development
+                      </button>
+                    </div>
+                    <small className="settings-hint">Development includes prerelease builds.</small>
+                  </div>
                   <div className="settings-actions">
                     <button
                       type="button"

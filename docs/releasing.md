@@ -34,15 +34,31 @@ The release jobs need:
   the generated release config
 
 Keep the private key backed up offline. Losing it means existing installs can no
-longer update. The updater consumes:
-
-```text
-https://github.com/audricsun/Fretline/releases/latest/download/latest.json
-```
+longer update.
 
 A release is not update-eligible until it is published and contains `latest.json`.
 Background checks are silent; failures are recorded in `updater.log` in the app
 data directory.
+
+## Update channels
+
+The app can follow either channel from Settings → Updates:
+
+- **Stable**:
+  `https://github.com/audricsun/Fretline/releases/latest/download/latest.json`
+  GitHub's `releases/latest` alias excludes prereleases.
+- **Development**:
+  `https://github.com/audricsun/Fretline/releases/download/updates-dev/latest.json`
+
+The release workflow creates a long-lived `updates-dev` prerelease the first time
+and replaces its `latest.json` on every release. That rolling manifest always
+points at the most recently published artifacts, so development users also pick
+up stable releases when no newer prerelease exists. The `updates-dev` release
+holds only the manifest; installers stay on the versioned release.
+
+The channel is stored in the app data directory and read by both the settings UI
+and the background update check. Switching channels clears any pending update and
+runs a fresh check; the updater never downgrades automatically.
 
 ## Manual workflow run
 

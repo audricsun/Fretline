@@ -4,9 +4,38 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::model::{UpdateInfo, UpdateProgress};
+use crate::model::{UpdateChannel, UpdateInfo, UpdateProgress};
 use crate::paths;
 use crate::state::AppState;
+
+const STABLE_MANIFEST: &str =
+    "https://github.com/audricsun/Fretline/releases/latest/download/latest.json";
+const DEV_MANIFEST: &str =
+    "https://github.com/audricsun/Fretline/releases/download/updates-dev/latest.json";
+const CHANNEL_FILE: &str = "update-channel";
+
+fn endpoint_for(channel: UpdateChannel) -> &'static str {
+    match channel {
+        UpdateChannel::Stable => STABLE_MANIFEST,
+        UpdateChannel::Dev => DEV_MANIFEST,
+    }
+}
+
+fn channel_path() -> std::path::PathBuf {
+    paths::data_root().join(CHANNEL_FILE)
+}
+
+pub fn load_channel() -> UpdateChannel {
+    std::fs::read_to_string(channel_path())
+        .ok()
+        .and_then(|value| UpdateChannel::parse(value.trim()))
+        .unwrap_or_default()
+}
+
+fn save_channel(channel: UpdateChannel) -> Result<(), String> {
+    std::fs::write(channel_path(), channel.as_str())
+        .map_err(|error| format!("could not save update channel: {error}"))
+}
 
 fn log_updater(message: &str) {
     let path = paths::data_root().join("updater.log");
@@ -34,7 +63,24 @@ fn info_for(update: &Update) -> UpdateInfo {
 }
 
 async fn check(app: &AppHandle) -> Result<Option<Update>, String> {
-    let updater = match app.updater() {
+    let channel = app
+        .state::<AppState>()
+        .update_channel
+        .read()
+        .map(|channel| *channel)
+        .unwrap_or_default();
+    let endpoint = endpoint_for(channel);
+    let url = tauri::Url::parse(endpoint).map_err(|error| error.to_string())?;
+    log_updater(&format!(
+        "checking {} update channel: {endpoint}",
+        channel.as_str()
+    ));
+
+    let updater = match app
+        .updater_builder()
+        .endpoints(vec![url])
+        .and_then(|builder| builder.build())
+    {
         Ok(updater) => updater,
         Err(error) => {
             log_updater(&format!("could not initialize updater: {error}"));
@@ -73,6 +119,33 @@ pub async fn updater_check(
             .map_err(|error| error.to_string())? = Some(update.clone());
     }
     Ok(update.as_ref().map(info_for))
+}
+
+#[tauri::command]
+pub fn updater_channel(state: State<'_, AppState>) -> Result<String, String> {
+    let channel = *state
+        .update_channel
+        .read()
+        .map_err(|error| error.to_string())?;
+    Ok(channel.as_str().to_string())
+}
+
+#[tauri::command]
+pub fn updater_set_channel(
+    state: State<'_, AppState>,
+    channel: UpdateChannel,
+) -> Result<(), String> {
+    save_channel(channel)?;
+    *state
+        .update_channel
+        .write()
+        .map_err(|error| error.to_string())? = channel;
+    *state
+        .pending_update
+        .lock()
+        .map_err(|error| error.to_string())? = None;
+    log_updater(&format!("update channel set to {}", channel.as_str()));
+    Ok(())
 }
 
 #[tauri::command]
@@ -138,4 +211,41 @@ pub fn spawn_periodic_check(app: AppHandle) {
             tokio::time::sleep(Duration::from_secs(6 * 60 * 60)).await;
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn channels_map_to_their_manifests() {
+        assert!(
+            endpoint_for(UpdateChannel::Stable).ends_with("/releases/latest/download/latest.json")
+        );
+        assert!(endpoint_for(UpdateChannel::Dev)
+            .ends_with("/releases/download/updates-dev/latest.json"));
+    }
+
+    #[test]
+    fn parses_channel_names() {
+        assert_eq!(UpdateChannel::parse("stable"), Some(UpdateChannel::Stable));
+        assert_eq!(UpdateChannel::parse("dev"), Some(UpdateChannel::Dev));
+        assert_eq!(
+            UpdateChannel::parse("development"),
+            Some(UpdateChannel::Dev)
+        );
+        assert_eq!(UpdateChannel::parse("nightly"), None);
+    }
+
+    #[test]
+    fn serializes_channels_for_the_renderer() {
+        assert_eq!(
+            serde_json::to_string(&UpdateChannel::Stable).unwrap(),
+            "\"stable\""
+        );
+        assert_eq!(
+            serde_json::to_string(&UpdateChannel::Dev).unwrap(),
+            "\"dev\""
+        );
+    }
 }

@@ -298,3 +298,15 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft' | grep -q true; then
             gh release edit "$GITHUB_REF_NAME" --draft=false $prerelease_flag
           fi
+
+      - name: Update development channel manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view updates-dev >/dev/null 2>&1; then
+            gh release create updates-dev \
+              --prerelease \
+              --title "Fretline update channel (development)" \
+              --notes "Rolling updater manifest for the development channel."
+          fi
+          gh release upload updates-dev artifacts/latest.json --clobber

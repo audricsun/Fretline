@@ -60,6 +60,8 @@ export interface DemoManifestEntry {
   timeSignature: string
 }
 
+export type UpdateChannel = 'stable' | 'dev'
+
 export interface UpdateInfo {
   version: string
   currentVersion: string
@@ -100,6 +102,8 @@ export interface GuitarCoachApi {
   resourceUrl: (relative: string) => Promise<string>
   updater: {
     check: () => Promise<UpdateInfo | null>
+    channel: () => Promise<UpdateChannel>
+    setChannel: (channel: UpdateChannel) => Promise<void>
     downloadAndInstall: (onProgress?: (progress: UpdateProgress) => void) => Promise<void>
     restart: () => Promise<void>
   }

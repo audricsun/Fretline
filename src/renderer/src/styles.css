@@ -1531,6 +1531,44 @@ input:focus-visible,
   color: var(--label-muted, #8f7d67);
 }
 
+.settings-channel {
+  margin-top: 8px;
+}
+
+.settings-channel__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--label-muted, #8f7d67);
+}
+
+.settings-actions--channel {
+  margin-top: 5px;
+}
+
+.settings-actions--channel .settings-action {
+  flex: 1;
+  justify-content: center;
+}
+
+.settings-action.is-active {
+  color: var(--accent-text-strong, var(--brass-strong));
+  background: var(--accent-wash, rgba(217, 168, 90, 0.09));
+  border-color: var(--accent-line-strong, rgba(217, 168, 90, 0.44));
+}
+
+.settings-hint {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.45;
+  color: var(--label-muted, #8f7d67);
+}
+
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
@@ -4753,7 +4791,8 @@ input:focus-visible,
 }
 
 [data-theme='modern'] .settings-button.is-active,
-[data-theme='modern'] .settings-theme.is-active {
+[data-theme='modern'] .settings-theme.is-active,
+[data-theme='modern'] .settings-action.is-active {
   color: #a8e9e2;
   background: rgba(79, 209, 197, 0.08);
   border-color: rgba(79, 209, 197, 0.3);

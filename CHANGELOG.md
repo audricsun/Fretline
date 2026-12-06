@@ -17,6 +17,10 @@ Notable changes to Fretline, newest first. Every version is also published on th
 - The position trigger now sits beside Library in the header instead of above the
   tablature.
 
+### Fixed
+
+- Active tab notes no longer draw a light background behind the fret numbers.
+
 ## [1.1.0-dev.0] - 2026-12-05
 
 ### Added

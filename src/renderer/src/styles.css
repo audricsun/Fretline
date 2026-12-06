@@ -2079,7 +2079,7 @@ input:focus-visible,
 }
 
 .tab-halo {
-  fill: rgba(239, 193, 114, 0.045);
+  fill: none;
   stroke: rgba(176, 111, 41, 0.42);
   stroke-width: 1;
 }
@@ -2090,7 +2090,7 @@ input:focus-visible,
 }
 
 .event-marker--target .tab-halo {
-  fill: rgba(239, 193, 114, 0.13);
+  fill: none;
   stroke: #b45c32;
   stroke-width: 1.5;
 }

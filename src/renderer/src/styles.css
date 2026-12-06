@@ -5841,13 +5841,13 @@ input:focus-visible,
 
 .positions-card figcaption strong {
   color: var(--cream);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.1;
 }
 
 .positions-card figcaption span {
   color: var(--muted);
-  font-size: 7px;
+  font-size: 8px;
   line-height: 1.2;
 }
 

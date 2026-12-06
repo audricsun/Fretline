@@ -10,6 +10,7 @@ interface ChordDiagramProps {
   barreFrets?: number[]
   size?: 'sm' | 'lg'
   mutedStrings?: boolean
+  showBaseFret?: boolean
   label?: string
   tuningLabel?: string
 }
@@ -28,6 +29,7 @@ export function ChordDiagram({
   barreFrets,
   size = 'lg',
   mutedStrings = true,
+  showBaseFret = true,
   label,
   tuningLabel
 }: ChordDiagramProps): React.JSX.Element {
@@ -131,7 +133,7 @@ export function ChordDiagram({
         })}
       </g>
 
-      {baseFret > 1 ? (
+      {showBaseFret && baseFret > 1 ? (
         <text
           x={LEFT - 6}
           y={TOP + FRET_GAP * 0.5 + 3}

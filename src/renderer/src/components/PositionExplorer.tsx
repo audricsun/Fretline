@@ -210,8 +210,9 @@ export function PositionExplorer({
                 <figcaption>
                   <strong>{voicing.name}</strong>
                   <span>
-                    {voicing.shapeName}
-                    {voicing.position > 0 ? ` · ${positionShortLabel(voicing.position)}` : ''}
+                    {voicing.position > 0
+                      ? `${voicing.shapeName} · ${voicing.position}fr`
+                      : voicing.shapeName}
                   </span>
                 </figcaption>
                 <ChordDiagram
@@ -220,6 +221,7 @@ export function PositionExplorer({
                   baseFret={voicing.position}
                   barreFrets={voicing.barreFrets}
                   size="sm"
+                  showBaseFret={false}
                   label={`${voicing.name} ${voicing.shapeName}`}
                 />
               </figure>

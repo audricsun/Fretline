@@ -16,6 +16,8 @@ Notable changes to Fretline, newest first. Every version is also published on th
 
 - The position trigger now sits beside Library in the header instead of above the
   tablature.
+- Position cards show the chord name above the diagram, with the fret position
+  beneath it.
 
 ### Fixed
 

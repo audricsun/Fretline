@@ -10,8 +10,7 @@ use crate::state::AppState;
 
 const STABLE_MANIFEST: &str =
     "https://github.com/audricsun/Fretline/releases/latest/download/latest.json";
-const DEV_MANIFEST: &str =
-    "https://github.com/audricsun/Fretline/releases/download/updates-dev/latest.json";
+const DEV_MANIFEST: &str = "https://audricsun.github.io/Fretline/dev/latest.json";
 const CHANNEL_FILE: &str = "update-channel";
 
 fn endpoint_for(channel: UpdateChannel) -> &'static str {
@@ -222,8 +221,10 @@ mod tests {
         assert!(
             endpoint_for(UpdateChannel::Stable).ends_with("/releases/latest/download/latest.json")
         );
-        assert!(endpoint_for(UpdateChannel::Dev)
-            .ends_with("/releases/download/updates-dev/latest.json"));
+        assert_eq!(
+            endpoint_for(UpdateChannel::Dev),
+            "https://audricsun.github.io/Fretline/dev/latest.json"
+        );
     }
 
     #[test]

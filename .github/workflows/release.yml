@@ -303,6 +303,10 @@ jobs:
     name: Publish development update manifest
     if: startsWith(github.ref, 'refs/tags/')
     needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/publish-dev-manifest.yml
     with:
       tag: ${{ github.ref_name }}

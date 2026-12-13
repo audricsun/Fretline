@@ -48,13 +48,25 @@ The app can follow either channel from Settings → Updates:
   `https://github.com/audricsun/Fretline/releases/latest/download/latest.json`
   GitHub's `releases/latest` alias excludes prereleases.
 - **Development**:
-  `https://github.com/audricsun/Fretline/releases/download/updates-dev/latest.json`
+  `https://audricsun.github.io/Fretline/dev/latest.json`
 
-The release workflow creates a long-lived `updates-dev` prerelease the first time
-and replaces its `latest.json` on every release. That rolling manifest always
-points at the most recently published artifacts, so development users also pick
-up stable releases when no newer prerelease exists. The `updates-dev` release
-holds only the manifest; installers stay on the versioned release.
+The release workflow deploys `dev/latest.json` to GitHub Pages after every
+release. That manifest always points at the most recently published artifacts,
+so development users also pick up stable releases when no newer prerelease
+exists. Installers stay on the versioned GitHub Release; Pages only hosts the
+channel manifest.
+
+Pages must use **GitHub Actions** as its source. The `deploy-updates` job calls
+`publish-dev-manifest.yml`, which publishes `site/dev/latest.json` through
+`actions/deploy-pages`, so there is no extra channel tag or manifest-only GitHub
+Release.
+
+The manifest workflow can also be dispatched manually for an existing release,
+which is useful for seeding or repairing the channel:
+
+```bash
+gh workflow run publish-dev-manifest.yml -f tag=v1.1.0-dev.2
+```
 
 The channel is stored in the app data directory and read by both the settings UI
 and the background update check. Switching channels clears any pending update and

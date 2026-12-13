@@ -1,4 +1,5 @@
 import { Download, RefreshCw, X } from 'lucide-react'
+import Markdown from 'react-markdown'
 import type { useUpdater } from '../hooks/useUpdater'
 
 interface UpdateBannerProps {
@@ -35,7 +36,11 @@ export function UpdateBanner({ updater }: UpdateBannerProps): React.JSX.Element 
       ) : (
         <>
           <strong>Fretline {update?.version} is available</strong>
-          {update?.body ? <p className="update-banner__notes">{update.body}</p> : null}
+          {update?.body ? (
+            <div className="update-banner__notes">
+              <Markdown>{update.body}</Markdown>
+            </div>
+          ) : null}
           {installing ? (
             <p>
               Downloading update…
